@@ -108,6 +108,33 @@
   .balken { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 10px; width: 260px; max-width: 100%; }
   .balken i { display: block; height: 100%; background: linear-gradient(90deg, var(--akzent), #ff9f43); }
 
+  /* Hilfe */
+  .hilfe { display: grid; gap: 18px; }
+  .hilfe .karte p { margin: 0 0 10px; line-height: 1.55; color: #d7deea; }
+  .hilfe .karte p:last-child { margin-bottom: 0; }
+  .schritte { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .schritt { background: var(--panel2); border-radius: 14px; padding: 14px 16px; }
+  .schritt b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .schritt .nr { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: var(--akzent); color: #1a1300; font-weight: 800; align-items: center; justify-content: center; margin-right: 8px; }
+  table.befehle { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.befehle td { padding: 9px 10px; border-top: 1px solid var(--linie); vertical-align: top; line-height: 1.45; }
+  table.befehle td:first-child { white-space: nowrap; width: 1%; }
+  code { background: #0d1526; border: 1px solid var(--linie); border-radius: 7px; padding: 2px 7px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; color: #ffe08a; }
+  .beispiel { color: var(--leise); font-size: 13px; display: block; margin-top: 3px; }
+  .kurz { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .kurz div { background: var(--panel2); border-radius: 12px; padding: 12px 14px; line-height: 1.5; font-size: 15px; }
+  .kurz div b { display: block; margin-bottom: 2px; }
+  .gw-zeile { display: grid; grid-template-columns: 190px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--linie); align-items: center; }
+  .gw-zeile:first-of-type { border-top: 0; }
+  .gw-name b { display: block; font-size: 17px; }
+  .gw-name span { color: var(--leise); font-size: 13px; }
+  .gw-fische { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gw-fisch { display: flex; align-items: center; gap: 6px; background: var(--panel2); border-radius: 10px; padding: 3px 10px 3px 4px; font-size: 14px; border: 1px solid transparent; }
+  .gw-fisch svg { width: 58px; height: 29px; }
+  .gw-fisch.selten { border-color: rgba(124, 200, 255, 0.45); }
+  .gw-fisch.sehrselten { border-color: rgba(199, 155, 255, 0.55); }
+  @media (max-width: 600px) { .gw-zeile { grid-template-columns: 1fr; } table.befehle td:first-child { white-space: normal; } }
+
   .meldung { background: var(--panel); border: 1px solid var(--linie); border-radius: 16px; padding: 24px; text-align: center; color: var(--leise); }
   footer { color: var(--leise); font-size: 13px; text-align: center; margin-top: 40px; }
   @media (max-width: 600px) {
@@ -128,6 +155,7 @@
     <button data-ansicht="woche">🏆 Wochen-Rangliste</button>
     <button data-ansicht="gewaesser">🌊 Bestenliste pro Gewässer</button>
     <button data-ansicht="spieler">🎣 Spieler-Rekorde</button>
+    <button data-ansicht="hilfe">❓ Hilfe</button>
   </nav>
   <main id="inhalt"><div class="meldung">Daten werden geladen…</div></main>
   <footer id="fuss"></footer>
@@ -379,9 +407,10 @@
     const ziel = el('inhalt');
     if (!D) return;
     if (ansicht === 'gewaesser') ziel.innerHTML = ansichtGewaesser();
+    else if (ansicht === 'hilfe') ziel.innerHTML = ansichtHilfe();
     else if (ansicht === 'spieler') ziel.innerHTML = q.get('spieler') ? ansichtSpieler(q.get('spieler').toLowerCase()) : ansichtSpielerliste();
     else ziel.innerHTML = ansichtWoche();
-    const titel = { woche: 'Wochen-Rangliste', gewaesser: 'Bestenliste', spieler: 'Spieler-Rekorde' }[ansicht];
+    const titel = { woche: 'Wochen-Rangliste', gewaesser: 'Bestenliste', spieler: 'Spieler-Rekorde', hilfe: 'Hilfe' }[ansicht];
     document.title = `${q.get('spieler') && D.spieler[q.get('spieler').toLowerCase()] ? D.spieler[q.get('spieler').toLowerCase()].name + ' – ' : ''}${titel} · Angel-Rekorde`;
   }
 
@@ -484,6 +513,98 @@
         <div class="balken" title="${gefangen.size} von ${alleArten.size} Fischarten"><i style="width:${anteil}%"></i></div>
         <div class="unter" style="margin:6px 0 0">${gefangen.size} von ${alleArten.size} Fischarten gefangen</div></div></div>
       ${bloecke}`;
+  }
+
+  // ================== Hilfe für Spieler ==================
+  function ansichtHilfe() {
+    const sp = Object.assign({ cooldownSek: 60, maxLevel: 30, verlosungMinuten: 20 }, D.spiel || {});
+    const kanal = D.kanal ? `<b>${esc(D.kanal)}</b>` : 'dem Stream';
+    const wartezeit = sp.cooldownSek >= 60 && sp.cooldownSek % 60 === 0
+      ? (sp.cooldownSek === 60 ? 'einmal pro Minute' : `alle ${sp.cooldownSek / 60} Minuten`)
+      : `alle ${sp.cooldownSek} Sekunden`;
+    const xpFuer = (l) => 100 * (l - 1) * (l - 1);
+    const befehl = (b, was, beispiel = '') => `<tr><td><code>${b}</code></td><td>${was}${beispiel ? `<span class="beispiel">${beispiel}</span>` : ''}</td></tr>`;
+
+    const gewaesser = D.gewaesser.map((g, i) => {
+      const kosten = g.reisekosten ? `${zahl(g.reisekosten)} Silber` : (i === 0 ? 'Startgewässer' : '');
+      const fische = g.fische.map((f) => `<span class="gw-fisch ${f.seltenheit}" title="bis ${gewicht(f.max)}">${fischSvg(f.art)}${esc(f.art)}${f.seltenheit === 'selten' ? ' ✨' : f.seltenheit === 'sehrselten' ? ' 💎' : ''}</span>`).join('');
+      return `<div class="gw-zeile"><div class="gw-name"><b>${i + 1}. ${esc(g.name)}</b><span>ab Level ${g.level}${kosten ? ' · ' + kosten : ''} · ${zahl(xpFuer(g.level))} XP</span></div><div class="gw-fische">${fische}</div></div>`;
+    }).join('');
+
+    return `<div class="hilfe">
+      <div class="karte"><h2>❓ So funktioniert das Angelspiel</h2>
+        <div class="unter">Gespielt wird im Twitch-Chat von ${kanal}. Du brauchst nichts zu installieren: einfach Befehle in den Chat schreiben.</div>
+        <div class="schritte">
+          <div class="schritt"><b><span class="nr">1</span>Auswerfen</b>Schreib <code>!angeln</code> in den Chat. Der Bot sagt dir sofort, was angebissen hat.</div>
+          <div class="schritt"><b><span class="nr">2</span>Aufsteigen</b>Jeder Fang bringt XP und Silber. Mit genug XP steigst du im Level auf und schaltest neue Gewässer frei.</div>
+          <div class="schritt"><b><span class="nr">3</span>Reisen</b>Mit <code>!reisen</code> und deinem Silber geht's zu größeren Gewässern mit größeren Fischen.</div>
+          <div class="schritt"><b><span class="nr">4</span>Rekorde ansehen</b>Mit <code>!rekorde</code> bekommst du den Link zu deiner eigenen Seite hier mit all deinen Fängen.</div>
+        </div>
+      </div>
+
+      <div class="karte"><h2>🎣 Befehle fürs Angeln</h2><div class="unter">Einfach so in den Twitch-Chat schreiben.</div>
+        <table class="befehle">
+          ${befehl('!angeln', `Angel auswerfen. Geht ${wartezeit}. <code>!wurf</code> funktioniert genauso.`, 'Beispiel: 🐟 Hecht – 4,32 kg am Schilfsee! +54 XP, +31 Silber')}
+          ${befehl('!profil', 'Zeigt dein Level, deine XP, wo du gerade angelst, dein Silber, wie viele Fische du hast und deinen Rekordfisch.', 'Mit <code>!profil @name</code> siehst du das Profil eines anderen Anglers.')}
+          ${befehl('!fische', 'Welche Fische an deinem aktuellen Gewässer beißen.')}
+          ${befehl('!gewaesser', 'Liste aller Gewässer mit Level und Reisekosten. 📍 = hier bist du gerade, 🔒 = noch gesperrt. <code>!orte</code> geht auch.')}
+          ${befehl('!reisen 2', 'Reist zu einem anderen Gewässer, per Nummer oder Name. Kostet Silber, und dein Level muss reichen.', 'Beispiel: <code>!reisen schilfsee</code> oder <code>!reisen 1</code> zurück zum Dorfteich (kostenlos)')}
+          ${befehl('!rangliste', 'Top 3 dieser Woche: meiste Fische und schwerster Fisch, mit den Wochenpreisen.', '<code>!rangliste letzte</code> zeigt die Sieger der letzten Woche.')}
+          ${befehl('!wochenpreis', 'Zeigt, was es diese Woche beim Angeln zu gewinnen gibt.')}
+          ${befehl('!rekorde', 'Link zu deiner persönlichen Rekord-Seite.', 'Mit <code>!rekorde @name</code> bekommst du den Link eines anderen Spielers.')}
+          ${befehl('!angelhilfe', 'Kurze Übersicht der Angel-Befehle direkt im Chat.')}
+        </table>
+      </div>
+
+      <div class="karte"><h2>🎁 Befehle für Verlosungen</h2>
+        <div class="unter">Bei Verlosungen im Stream dreht sich ein Glücksrad. Jeder hat die gleiche Chance, egal wann er mitmacht.</div>
+        <table class="befehle">
+          ${befehl('!ingame DeinName', 'Trägt deinen RF4-Namen ein. Das musst du einmal machen, bevor du bei Verlosungen mitmachen kannst. So weiß der Streamer, wem er den Gewinn im Spiel schicken soll.', 'Beispiel: <code>!ingame Zander_Pro</code> · Der Name erscheint nur im Chat, nicht auf dieser Seite.')}
+          ${befehl('!ingame', 'Zeigt dir, welchen RF4-Namen du eingetragen hast. Mit <code>!ingame @name</code> siehst du den eines anderen.')}
+          ${befehl('!ingameweg', 'Löscht deinen eingetragenen RF4-Namen.')}
+          ${befehl('!mitmachen', `Mitmachen, solange eine Verlosung läuft (meist ${zahl(sp.verlosungMinuten)} Minuten). Der Bot bestätigt dir nach ein paar Sekunden „du bist dabei ✅“.`, 'Jeder ist nur einmal im Topf – mehrmals schreiben bringt nichts.')}
+          ${befehl('!verlosung', 'Zeigt, ob gerade eine Verlosung läuft, wie lange noch, wie viele mitmachen und was es zu gewinnen gibt.')}
+          ${befehl('!befehle', 'Kurze Übersicht dieser Befehle im Chat.')}
+        </table>
+      </div>
+
+      <div class="karte"><h2>📈 Level, XP und Silber</h2>
+        <div class="kurz">
+          <div><b>⭐ XP</b>Bekommst du für jeden Fang. Seltene und schwere Fische bringen viel mehr, an weiter entfernten Gewässern gibt es zusätzlich mehr XP. Auch ein leerer Wurf gibt 1 XP.</div>
+          <div><b>⬆️ Level</b>Mit genug XP steigst du auf, bis Level ${sp.maxLevel}. Jedes Level braucht etwas mehr XP als das vorherige: Level 4 ab ${zahl(xpFuer(4))} XP, Level 12 ab ${zahl(xpFuer(12))} XP, Level ${sp.maxLevel} ab ${zahl(xpFuer(sp.maxLevel))} XP.</div>
+          <div><b>💰 Silber</b>Gibt es für jeden Fisch, je schwerer, desto mehr. Damit bezahlst du die Reisen zu neuen Gewässern.</div>
+          <div><b>🌊 Nichts gebissen?</b>Manchmal beißt nichts, oder du ziehst Müll raus, z. B. einen alten Stiefel. Das gehört dazu – einfach nach der Wartezeit nochmal auswerfen.</div>
+        </div>
+      </div>
+
+      <div class="karte"><h2>🐟 Seltenheit und Trophäen</h2>
+        <div class="kurz">
+          <div><b>Häufig · <span style="color:var(--mittel)">Mittel</span></b>Die meisten Fische. Beißen oft und bringen normale XP.</div>
+          <div><b style="color:var(--selten)">✨ Selten</b>Beißen nur ab und zu und bringen deutlich mehr XP.</div>
+          <div><b style="color:var(--sehrselten)">💎 Sehr selten</b>Die Glücksfänge. Bringen richtig viele XP – und sind oft die schwersten Fische eines Gewässers.</div>
+          <div><b style="color:var(--gold)">🏆 Trophäe</b>Ein besonders großes Exemplar seiner Art. Gibt doppelte XP und ist auf dieser Seite gold umrandet.</div>
+        </div>
+      </div>
+
+      <div class="karte"><h2>🏆 Wochen-Rangliste und Preise</h2>
+        <p>Jeden <b>Montag um 0 Uhr</b> beginnt eine neue Woche. Gewertet wird in zwei Kategorien: <b>meiste Fische</b> und <b>schwerster Fisch</b>.</p>
+        <p>Für die Sieger gibt es oft einen Preis im Spiel – was es diese Woche gibt, steht in der Rangliste und kommt mit <code>!wochenpreis</code> in den Chat.
+        Damit der Streamer dir den Gewinn schicken kann, trag vorher deinen RF4-Namen mit <code>!ingame DeinName</code> ein.</p>
+        <p>Die Rangliste der Woche steht live im Stream und unter <a href="?ansicht=woche">🏆 Wochen-Rangliste</a>. Deine Level und Rekorde bleiben natürlich erhalten, nur die Wochenwertung startet neu.</p>
+      </div>
+
+      <div class="karte"><h2>🗺️ Alle Gewässer und ihre Fische</h2>
+        <div class="unter">Ab dem angegebenen Level kannst du mit <code>!reisen</code> hin. ✨ = selten, 💎 = sehr selten. Fahr mit der Maus über einen Fisch, um zu sehen, wie schwer er werden kann.</div>
+        ${gewaesser}
+      </div>
+
+      <div class="karte"><h2>💬 Häufige Fragen</h2>
+        <p><b>Warum antwortet der Bot nicht auf mein !angeln?</b><br>Deine Rute ist noch im Wasser – du kannst nur ${wartezeit} auswerfen. Der Bot sagt dir das einmal, danach wartet er still. Während sich im Stream das Glücksrad dreht, ist Angeln kurz pausiert.</p>
+        <p><b>Wann sehe ich meinen neuen Fang hier auf der Seite?</b><br>Die Seite wird alle paar Minuten aktualisiert. Im Chat und im Stream siehst du deinen Fang sofort.</p>
+        <p><b>Ich finde mich nicht in der Spielerliste.</b><br>Du erscheinst hier, sobald du deinen ersten Fisch gefangen hast. Such dann oben nach deinem Twitch-Namen oder schreib <code>!rekorde</code>.</p>
+        <p><b>Verliere ich meinen Fortschritt?</b><br>Nein. Level, Silber und Rekorde bleiben gespeichert. Nur die Wochen-Rangliste beginnt jeden Montag neu.</p>
+      </div>
+    </div>`;
   }
 
   // ================== Navigation ==================
