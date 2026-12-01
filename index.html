@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Angel-Rekorde</title>
+<style>
+  :root {
+    --hg: #0b1220; --panel: #131c2e; --panel2: #1a2540; --linie: rgba(255, 255, 255, 0.09);
+    --text: #eef2f8; --leise: #9fb0c6; --akzent: #ffcc33; --gold: #f5c542;
+    --selten: #7cc8ff; --sehrselten: #c79bff; --mittel: #8fd18f;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--hg); }
+  body {
+    margin: 0; color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 500px at 50% -120px, #1b3157 0%, transparent 70%), var(--hg);
+    min-height: 100vh;
+  }
+  a { color: inherit; }
+  .huelle { max-width: 1180px; margin: 0 auto; padding: 0 18px 60px; }
+
+  header { padding: 26px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+  .logo { font-size: 30px; font-weight: 800; letter-spacing: -0.01em; }
+  .logo small { display: block; font-size: 14px; font-weight: 500; color: var(--leise); letter-spacing: 0; margin-top: 2px; }
+  .suche { margin-left: auto; position: relative; }
+  .suche input {
+    width: 260px; max-width: 70vw; padding: 10px 14px 10px 38px; border-radius: 12px;
+    border: 1px solid var(--linie); background: var(--panel); color: var(--text); font-size: 15px;
+  }
+  .suche::before { content: "🔍"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 15px; opacity: 0.8; }
+
+  nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 22px; }
+  nav button, .chip-knopf {
+    border: 1px solid var(--linie); background: var(--panel); color: var(--text);
+    padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  nav button:hover, .chip-knopf:hover { background: var(--panel2); }
+  nav button.aktiv, .chip-knopf.aktiv { background: var(--akzent); color: #1a1300; border-color: var(--akzent); }
+
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  .unter { color: var(--leise); font-size: 14px; margin-bottom: 14px; }
+  .raster2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+  .karte { background: var(--panel); border: 1px solid var(--linie); border-radius: 18px; padding: 18px 18px 14px; }
+  .karte h3 { margin: 4px 0 10px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--akzent); }
+  .preis { display: inline-block; background: var(--akzent); color: #1a1300; font-weight: 700; font-size: 14px; border-radius: 9px; padding: 3px 10px; margin-bottom: 8px; }
+
+  .zeile {
+    display: flex; align-items: center; gap: 12px; padding: 7px 8px; border-radius: 12px;
+    border: 2px solid transparent; text-decoration: none;
+  }
+  a.zeile:hover { background: var(--panel2); }
+  .zeile .platz { width: 30px; text-align: center; flex: none; font-weight: 700; color: var(--leise); }
+  .zeile .wer { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .zeile .wer small { display: block; font-weight: 400; color: var(--leise); font-size: 13px; }
+  .zeile .wert { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .zeile .fischklein { width: 74px; height: 37px; flex: none; }
+  .zeile.trophaee { border-color: var(--gold); background: rgba(245, 197, 66, 0.08); box-shadow: 0 0 14px rgba(245, 197, 66, 0.18); }
+  .ava { width: 34px; height: 34px; border-radius: 50%; flex: none; object-fit: cover; background: #2a3344; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+  .leer { color: var(--leise); padding: 10px 8px; }
+
+  .gewaesser-wahl { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip-knopf small { font-weight: 500; opacity: 0.75; margin-left: 4px; }
+
+  /* Spieler */
+  .spielerliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+  .spielerkarte { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--linie); border-radius: 14px; text-decoration: none; }
+  .spielerkarte:hover { background: var(--panel2); }
+  .spielerkarte .ava { width: 44px; height: 44px; }
+  .spielerkarte b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .spielerkarte span { color: var(--leise); font-size: 13px; }
+
+  .profil { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; background: var(--panel); border: 1px solid var(--linie); border-radius: 20px; padding: 20px; margin-bottom: 22px; }
+  .profil .ava { width: 82px; height: 82px; font-size: 34px; border: 3px solid var(--akzent); }
+  .profil h2 { font-size: 28px; }
+  .werte { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .wert-chip { background: var(--panel2); border-radius: 10px; padding: 6px 12px; font-size: 14px; }
+  .wert-chip b { color: var(--akzent); }
+  .zurueck { display: inline-block; margin-bottom: 14px; color: var(--leise); text-decoration: none; font-size: 14px; }
+  .zurueck:hover { color: var(--text); }
+
+  .gewaesser-block { margin-bottom: 26px; }
+  .gewaesser-kopf { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .gewaesser-kopf h3 { margin: 0; font-size: 20px; }
+  .gewaesser-kopf span { color: var(--leise); font-size: 14px; }
+  .fischraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .fisch {
+    position: relative; background: var(--panel); border: 2px solid var(--linie); border-radius: 16px;
+    padding: 10px 12px 12px; text-align: center;
+  }
+  .fisch svg { width: 100%; height: 76px; display: block; }
+  .fisch .art { font-weight: 700; font-size: 16px; margin-top: 2px; }
+  .fisch .kg { font-size: 20px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .fisch .info { font-size: 12px; color: var(--leise); margin-top: 2px; min-height: 15px; }
+  .fisch.fehlt { opacity: 0.55; }
+  .fisch.fehlt .kg { font-size: 14px; font-weight: 500; color: var(--leise); }
+  .fisch.trophaee {
+    border-color: var(--gold);
+    background: linear-gradient(180deg, rgba(245, 197, 66, 0.14), var(--panel) 60%);
+    box-shadow: 0 0 0 1px rgba(245, 197, 66, 0.5) inset, 0 0 22px rgba(245, 197, 66, 0.28);
+  }
+  .fisch .marke { position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: 0.03em; }
+  .fisch.trophaee .pokal { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 800; color: #1a1300; background: var(--gold); padding: 2px 7px; border-radius: 999px; }
+  .marke.mittel { background: rgba(143, 209, 143, 0.16); color: var(--mittel); }
+  .marke.selten { background: rgba(124, 200, 255, 0.16); color: var(--selten); }
+  .marke.sehrselten { background: rgba(199, 155, 255, 0.18); color: var(--sehrselten); }
+  .gesperrt { color: var(--leise); background: var(--panel); border: 1px dashed var(--linie); border-radius: 14px; padding: 14px; }
+  .balken { height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 10px; width: 260px; max-width: 100%; }
+  .balken i { display: block; height: 100%; background: linear-gradient(90deg, var(--akzent), #ff9f43); }
+
+  .meldung { background: var(--panel); border: 1px solid var(--linie); border-radius: 16px; padding: 24px; text-align: center; color: var(--leise); }
+  footer { color: var(--leise); font-size: 13px; text-align: center; margin-top: 40px; }
+  @media (max-width: 600px) {
+    .logo { font-size: 24px; }
+    .suche { margin-left: 0; width: 100%; }
+    .suche input { width: 100%; max-width: none; }
+    .fischraster { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="huelle">
+  <header>
+    <div class="logo">🎣 Angel-Rekorde<small id="untertitel">wird geladen…</small></div>
+    <div class="suche"><input id="suche" list="spielernamen" placeholder="Spieler suchen…" autocomplete="off"><datalist id="spielernamen"></datalist></div>
+  </header>
+  <nav>
+    <button data-ansicht="woche">🏆 Wochen-Rangliste</button>
+    <button data-ansicht="gewaesser">🌊 Bestenliste pro Gewässer</button>
+    <button data-ansicht="spieler">🎣 Spieler-Rekorde</button>
+  </nav>
+  <main id="inhalt"><div class="meldung">Daten werden geladen…</div></main>
+  <footer id="fuss"></footer>
+</div>
+
+<script>
+  // ================== Daten laden ==================
+  const q = new URLSearchParams(location.search);
+  function datenUrl() {
+    if (q.get('daten')) return q.get('daten');
+    const host = location.hostname;
+    if (host.endsWith('.github.io')) {
+      const besitzer = host.split('.')[0];
+      const teil = location.pathname.split('/').filter(Boolean)[0];
+      const repo = teil && !teil.includes('.') ? teil : `${besitzer}.github.io`;
+      // Die Daten liegen auf dem Zweig "daten" (der Bot aktualisiert sie alle paar Minuten).
+      return `https://raw.githubusercontent.com/${besitzer}/${repo}/daten/daten.json`;
+    }
+    return 'daten.json';
+  }
+
+  let D = null;
+  async function laden() {
+    const url = datenUrl();
+    const antwort = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+    if (!antwort.ok) throw new Error(antwort.status);
+    D = await antwort.json();
+    vorbereiten();
+  }
+
+  // Bestenlisten aus den Spieler-Rekorden berechnen.
+  let BESTE = {};   // ort -> [{login, art, kg, trophaee}] (bester Fisch pro Spieler)
+  let ARTREKORD = {}; // ort -> art -> {login, kg, trophaee}
+  function vorbereiten() {
+    BESTE = {}; ARTREKORD = {};
+    for (const [login, s] of Object.entries(D.spieler)) {
+      for (const [ort, arten] of Object.entries(s.rekorde || {})) {
+        let bester = null;
+        for (const [art, r] of Object.entries(arten)) {
+          if (!bester || r.kg > bester.kg) bester = { login, art, kg: r.kg, trophaee: r.trophaee };
+          const ar = ((ARTREKORD[ort] = ARTREKORD[ort] || {})[art]);
+          if (!ar || r.kg > ar.kg) ARTREKORD[ort][art] = { login, kg: r.kg, trophaee: r.trophaee };
+        }
+        if (bester) (BESTE[ort] = BESTE[ort] || []).push(bester);
+      }
+    }
+    for (const liste of Object.values(BESTE)) liste.sort((a, b) => b.kg - a.kg);
+
+    const kanal = D.kanal ? `vom Twitch-Kanal ${D.kanal}` : 'aus dem Twitch-Chat';
+    el('untertitel').textContent = `${kanal} · Stand ${datumZeit(D.stand)}`;
+    const liste = el('spielernamen');
+    liste.innerHTML = '';
+    for (const s of Object.values(D.spieler)) { const o = document.createElement('option'); o.value = s.name; liste.appendChild(o); }
+    el('fuss').textContent = `Mitmachen: im Twitch-Chat ${D.kanal ? 'von ' + D.kanal + ' ' : ''}!angeln schreiben · Deine Seite: !rekorde · Die Seite aktualisiert sich alle paar Minuten.`;
+  }
+
+  // ================== Hilfen ==================
+  const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (z) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[z]));
+  const zahl = (n) => Number(n || 0).toLocaleString('de-DE');
+  function gewicht(kg) {
+    if (kg < 1) return `${Math.round(kg * 1000).toLocaleString('de-DE')} g`;
+    return `${kg.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg`;
+  }
+  function datum(d) { if (!d) return ''; const [j, m, t] = d.split('-'); return `${t}.${m}.${j}`; }
+  function datumZeit(s) {
+    if (!s) return '–';
+    const d = new Date(s);
+    return isNaN(d) ? s : d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+  }
+  function farbe(name) { let h = 0; for (const z of name) h = (h * 31 + z.codePointAt(0)) % 360; return `hsl(${h} 45% 38%)`; }
+  function ava(login) {
+    const s = D.spieler[login];
+    const name = s ? s.name : login;
+    if (s && s.bild) return `<img class="ava" src="${esc(s.bild)}" alt="" loading="lazy">`;
+    return `<span class="ava" style="background:${farbe(name)}">${esc((Array.from(name)[0] || '?').toUpperCase())}</span>`;
+  }
+  const name = (login) => (D.spieler[login] ? D.spieler[login].name : login);
+  const spielerLink = (login) => `?ansicht=spieler&spieler=${encodeURIComponent(login)}`;
+  const seltenName = { mittel: 'MITTEL', selten: '✨ SELTEN', sehrselten: '💎 SEHR SELTEN' };
+
+  // ================== Fischbilder (selbst gezeichnet) ==================
+  // r = Rücken, s = Seite, b = Bauch, fl = Flossen. h = halbe Körperhöhe.
+  const ARTEN = {
+    Rotauge:     { h: 22, r: '#4f6c80', s: '#c3d1da', b: '#f3f4ef', fl: '#d9452b', auge: '#c0392b', schuppen: 1 },
+    Rotfeder:    { h: 23, r: '#5e7136', s: '#d6c67a', b: '#f4ecd0', fl: '#e04a2a', schuppen: 1 },
+    Barsch:      { h: 24, r: '#3d5a2a', s: '#a9b55a', b: '#efe6c0', fl: '#e0622a', muster: 'streifen', ruecken: 'zwei' },
+    Karausche:   { h: 29, buckel: 1.25, r: '#6e5a1e', s: '#c9a642', b: '#efd98a', fl: '#8a6a24', schuppen: 1, ruecken: 'lang-kurz' },
+    Schleie:     { h: 22, r: '#2f4a1e', s: '#7d8f3a', b: '#c4b05a', fl: '#33461f', schwanz: 'gerade', barteln: 1, auge: '#d35400' },
+    Karpfen:     { h: 27, buckel: 1.25, r: '#5a4a1c', s: '#b8913a', b: '#e8cf86', fl: '#8a5a2a', barteln: 2, schuppen: 1, ruecken: 'lang-kurz' },
+    Brassen:     { h: 33, buckel: 1.35, r: '#4d4f4a', s: '#a9a48c', b: '#ddd7c0', fl: '#4a4a44', ruecken: 'spitz' },
+    Hecht:       { h: 14, kopf: 8, r: '#3e5527', s: '#8aa04a', b: '#e8e4c0', fl: '#8a6a2a', muster: 'hellflecken', ruecken: 'hinten', schwanz: 'gabel', maul: 'lang' },
+    Aal:         { h: 8, kopf: 10, r: '#3a3a22', s: '#6d6a3a', b: '#d8d2a0', fl: '#4a4626', ruecken: 'saum', schwanz: 'spitz' },
+    Zander:      { h: 17, kopf: 12, r: '#4a5a5a', s: '#a7b2a8', b: '#eeeee6', fl: '#6d7a70', muster: 'streifen', ruecken: 'zwei', auge: '#f2f2d8' },
+    'Gründling': { h: 14, r: '#5c5a3e', s: '#a9a27c', b: '#e6e0c8', fl: '#8a8462', muster: 'punktreihe', barteln: 1 },
+    'Döbel':     { h: 20, r: '#3e4a5a', s: '#a8b0b8', b: '#ecece6', fl: '#c25a3a', schuppen: 1 },
+    Bachforelle: { h: 20, r: '#5a4a2a', s: '#b89a5a', b: '#f0e4c0', fl: '#8a6a3a', muster: 'rotpunkte', schwanz: 'gerade', fettflosse: 1 },
+    'Äsche':     { h: 19, r: '#4a5060', s: '#a0a4b4', b: '#e4e4ec', fl: '#7a4a6a', ruecken: 'segel', muster: 'punktreihe', fettflosse: 1 },
+    Regenbogenforelle: { h: 20, r: '#3d5a4a', s: '#b8c4bc', b: '#f2f0ea', fl: '#7a8a80', muster: 'regenbogen', schwanz: 'gerade', fettflosse: 1 },
+    Bachsaibling: { h: 20, r: '#2f4a3a', s: '#7a8a5a', b: '#e8743a', fl: '#e0622a', muster: 'hellpunkte', schwanz: 'gerade', saum: 1, fettflosse: 1 },
+    Aland:       { h: 22, r: '#3a4a5a', s: '#b8b8a8', b: '#f0ece0', fl: '#d07a4a', schuppen: 1 },
+    Barbe:       { h: 16, r: '#5a5a3a', s: '#b0a878', b: '#ece4c4', fl: '#c07a4a', barteln: 2, maul: 'unten' },
+    Rapfen:      { h: 18, r: '#3d4d5d', s: '#b4bcc4', b: '#f2f2f0', fl: '#8a8a90', maul: 'gross' },
+    Quappe:      { h: 15, kopf: 14, r: '#4a4226', s: '#8a7a4a', b: '#d8cca0', fl: '#5a5030', muster: 'marmor', barteln: 1, ruecken: 'zwei-lang', schwanz: 'rund' },
+    Huchen:      { h: 17, kopf: 10, r: '#5a3a3a', s: '#c09080', b: '#ece0d4', fl: '#8a5a50', muster: 'kreuzchen', fettflosse: 1 },
+    Wels:        { h: 18, kopf: 10, r: '#2a2e26', s: '#5a5e4a', b: '#c8c4a8', fl: '#2a2e26', muster: 'marmor', barteln: 'wels', ruecken: 'winzig', schwanz: 'rund', after: 'lang' },
+    Renke:       { h: 19, r: '#4a5a6a', s: '#c4ccd4', b: '#f4f6f8', fl: '#8a96a0', fettflosse: 1, schuppen: 1 },
+    Seesaibling: { h: 20, r: '#3a4a4a', s: '#8a9a8a', b: '#e8603a', fl: '#d04a2a', muster: 'hellpunkte', schwanz: 'gerade', saum: 1, fettflosse: 1 },
+    Seeforelle:  { h: 21, r: '#3a4a5a', s: '#b4bcc4', b: '#f0f0ec', fl: '#6a7480', muster: 'schwarzpunkte', schwanz: 'gerade', fettflosse: 1 },
+    Graskarpfen: { h: 19, r: '#4a5032', s: '#9aa068', b: '#e4e0c0', fl: '#5a5a3a', schuppen: 1 },
+    'Stör':      { h: 14, kopf: 4, r: '#4a4a50', s: '#8a8a92', b: '#e0dcd4', fl: '#5a5a60', barteln: 2, schwanz: 'stoer', maul: 'nase', muster: 'platten', ruecken: 'hinten' },
+    Makrele:     { h: 15, r: '#1f5a6a', s: '#9ab8c4', b: '#f2f4f4', fl: '#3a5a6a', muster: 'wellen', ruecken: 'zwei', schwanz: 'gabel' },
+    Dorsch:      { h: 19, r: '#6a6040', s: '#b0a478', b: '#efeadc', fl: '#7a7050', muster: 'tupfen', barteln: 1, ruecken: 'drei', schwanz: 'gerade' },
+    Seelachs:    { h: 18, r: '#2e3a44', s: '#6e7a84', b: '#d8dce0', fl: '#2e3a44', ruecken: 'drei', schwanz: 'gabel' },
+    Seewolf:     { h: 13, kopf: 14, r: '#5a6068', s: '#8a9098', b: '#c8ccd0', fl: '#4a5058', muster: 'querbaender', ruecken: 'saum', schwanz: 'rund', after: 'lang' },
+    Leng:        { h: 11, r: '#5a5030', s: '#9a8a5a', b: '#e0d8c0', fl: '#5a5030', barteln: 1, ruecken: 'zwei-lang', schwanz: 'rund', after: 'lang' },
+    Heilbutt:    { h: 32, kopf: 14, r: '#4a4234', s: '#6e6450', b: '#8c8068', fl: '#4a4234', muster: 'tupfen', ruecken: 'saum', after: 'lang', schwanz: 'gerade', platt: 1 },
+  };
+  const STANDARD = { h: 20, r: '#4a5a6a', s: '#aab4bc', b: '#eef0f0', fl: '#7a8690' };
+
+  let svgNr = 0;
+  function zufall(text) { // gleicher Fisch = gleiches Muster
+    let x = 0; for (const z of text) x = (x * 131 + z.codePointAt(0)) >>> 0;
+    return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
+  }
+
+  function fischSvg(art, grau = false) {
+    const a = Object.assign({}, STANDARD, ARTEN[art] || {});
+    const id = 'f' + (++svgNr);
+    const cy = 60, h = a.h, x0 = 18 + (a.kopf || 0) * 0.3, x1 = 192;
+    const bk = a.buckel || 1;
+    const spitz = a.schwanz === 'spitz';
+    const xe = spitz ? 226 : x1;
+    const t = Math.max(17, h * 1.05);
+    const R = zufall(art);
+    const fl = grau ? '#2a3448' : a.fl;
+    const teile = [];
+
+    // Körperumriss
+    const koerper = spitz
+      ? `M${x0} ${cy} C${x0 + 20} ${cy - h * 1.2} ${x0 + 120} ${cy - h * 1.1} ${xe} ${cy} C${x0 + 120} ${cy + h * 1.05} ${x0 + 20} ${cy + h * 1.1} ${x0} ${cy} Z`
+      : `M${x0} ${cy} C${x0 + 22} ${cy - h * 1.18 * bk} ${x1 - 72} ${cy - h * 1.08 * bk} ${x1} ${cy - h * 0.28} L${x1} ${cy + h * 0.25} C${x1 - 72} ${cy + h * 0.98} ${x0 + 22} ${cy + h * 1.05} ${x0} ${cy} Z`;
+    const oben = (x) => { // ungefähre Rückenlinie, für Flossen
+      const u = Math.min(1, Math.max(0, (x - x0) / (xe - x0)));
+      return cy - h * (spitz ? 1 : bk) * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.02)) * 0.9 - (spitz ? 0 : h * 0.12 * u);
+    };
+    const unten = (x) => {
+      const u = Math.min(1, Math.max(0, (x - x0) / (xe - x0)));
+      return cy + h * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.02)) * 0.85;
+    };
+
+    // Flossen hinter dem Körper
+    const flosse = (d, deckend = 0.92) => teile.push(`<path d="${d}" fill="${fl}" opacity="${deckend}"/>`);
+    const rf = (xa, xb, hoehe) => `M${xa} ${oben(xa) + 6} L${xa + (xb - xa) * 0.3} ${oben(xa) - hoehe} L${xb} ${oben(xb) - hoehe * 0.35} L${xb} ${oben(xb) + 6} Z`;
+    switch (a.ruecken) {
+      case 'zwei': flosse(rf(64, 104, 18)); flosse(rf(112, 150, 13)); break;
+      case 'drei': flosse(rf(62, 90, 13)); flosse(rf(96, 128, 12)); flosse(rf(134, 164, 10)); break;
+      case 'zwei-lang': flosse(rf(70, 90, 7)); flosse(`M96 ${oben(96) + 6} Q130 ${oben(130) - 10} ${x1 + 2} ${cy - h * 0.25} L${x1} ${cy} L96 ${cy} Z`); break;
+      case 'segel': flosse(`M68 ${oben(68) + 6} Q84 ${oben(84) - 34} 148 ${oben(148) - 18} L150 ${oben(150) + 6} Z`); break;
+      case 'hinten': flosse(rf(146, 178, 14)); break;
+      case 'winzig': flosse(rf(84, 96, 7)); break;
+      case 'spitz': flosse(rf(96, 126, 22)); break;
+      case 'lang-kurz': flosse(`M80 ${oben(80) + 6} L92 ${oben(92) - 15} L150 ${oben(150) - 6} L150 ${oben(150) + 6} Z`); break;
+      case 'saum': flosse(`M${x0 + 50} ${oben(x0 + 50) + 4} Q${(x0 + xe) / 2 + 20} ${oben((x0 + xe) / 2) - 12} ${xe + (spitz ? 0 : 4)} ${cy - (spitz ? 0 : h * 0.2)} L${xe} ${cy} L${x0 + 50} ${cy} Z`); break;
+      default: flosse(rf(92, 132, 16));
+    }
+    if (a.fettflosse) flosse(`M152 ${oben(152) + 4} Q158 ${oben(156) - 8} 166 ${oben(164) + 4} Z`);
+    if (a.after === 'lang') flosse(`M${x0 + 70} ${unten(x0 + 70) - 4} Q${(x0 + xe) / 2 + 30} ${unten((x0 + xe) / 2) + 12} ${xe + (spitz ? 0 : 4)} ${cy + (spitz ? 0 : h * 0.2)} L${xe} ${cy} L${x0 + 70} ${cy} Z`);
+    else flosse(`M142 ${unten(142) - 5} L152 ${unten(150) + 12} L170 ${unten(168) + 4} L168 ${unten(166) - 5} Z`);
+    flosse(`M100 ${unten(100) - 5} L106 ${unten(104) + 13} L120 ${unten(116) + 2} Z`); // Bauchflosse
+
+    // Schwanz
+    if (!spitz) {
+      const s = a.schwanz || 'gabel';
+      const d = s === 'gerade' ? `M${x1 - 4} ${cy - h * 0.2} L${x1 + 30} ${cy - t * 0.95} Q${x1 + 25} ${cy} ${x1 + 30} ${cy + t * 0.95} L${x1 - 4} ${cy + h * 0.2} Z`
+        : s === 'rund' ? `M${x1 - 4} ${cy - h * 0.22} Q${x1 + 34} ${cy - t * 1.05} ${x1 + 32} ${cy} Q${x1 + 34} ${cy + t * 1.05} ${x1 - 4} ${cy + h * 0.22} Z`
+        : s === 'stoer' ? `M${x1 - 4} ${cy - h * 0.25} L${x1 + 38} ${cy - t * 1.25} Q${x1 + 18} ${cy + 2} ${x1 + 22} ${cy + t * 0.55} L${x1 - 4} ${cy + h * 0.22} Z`
+        : `M${x1 - 4} ${cy - h * 0.2} Q${x1 + 12} ${cy - h * 0.5} ${x1 + 34} ${cy - t} Q${x1 + 20} ${cy} ${x1 + 34} ${cy + t} Q${x1 + 12} ${cy + h * 0.5} ${x1 - 4} ${cy + h * 0.2} Z`;
+      flosse(d, 1);
+    }
+
+    // Körper mit Farbverlauf
+    const verlauf = grau
+      ? `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3a50"/><stop offset="1" stop-color="#253045"/></linearGradient>`
+      : `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0.05" stop-color="${a.r}"/><stop offset="0.5" stop-color="${a.s}"/><stop offset="0.9" stop-color="${a.b}"/></linearGradient>`;
+    teile.push(`<path d="${koerper}" fill="url(#${id}g)"/>`);
+
+    // Muster (nur im Körper)
+    const muster = [];
+    if (!grau) {
+      const punkte = (anzahl, farbeP, rand, rMin, rMax, yVon = -0.7, yBis = 0.35) => {
+        for (let i = 0; i < anzahl; i++) {
+          const x = x0 + 28 + R() * (xe - x0 - 40), y = cy + h * (yVon + R() * (yBis - yVon)), r = rMin + R() * (rMax - rMin);
+          muster.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${farbeP}"${rand ? ` stroke="${rand}" stroke-width="1.2"` : ''}/>`);
+        }
+      };
+      switch (a.muster) {
+        case 'streifen': for (let x = x0 + 44; x < x1 - 14; x += 21) muster.push(`<path d="M${x} ${cy - h * 1.3} l6 0 l-4 ${h * 1.7} l-6 0 Z" fill="#1d2a12" opacity="0.42"/>`); break;
+        case 'querbaender': for (let x = x0 + 30; x < xe - 10; x += 24) muster.push(`<rect x="${x}" y="${cy - h * 1.3}" width="9" height="${h * 1.9}" fill="#1e232a" opacity="0.45"/>`); break;
+        case 'rotpunkte': punkte(16, '#1e1a12', null, 1.3, 2.4, -0.8, 0); punkte(9, '#d8352a', '#f6efe0', 1.6, 2.6, -0.4, 0.3); break;
+        case 'hellpunkte': punkte(22, '#f3e2a2', null, 1.2, 2.2, -0.8, 0.2); punkte(5, '#e0412a', '#9ec6ff', 1.4, 2, -0.3, 0.2); break;
+        case 'schwarzpunkte': punkte(22, '#20242a', null, 1.2, 2.4, -0.85, 0.15); break;
+        case 'tupfen': punkte(34, 'rgba(40,32,18,0.45)', null, 1.4, 3.2, -0.9, 0.5); break;
+        case 'hellflecken': punkte(30, 'rgba(240,236,190,0.55)', null, 1.6, 3.2, -0.8, 0.45); break;
+        case 'marmor': punkte(16, 'rgba(10,12,8,0.38)', null, 3.5, 7.5, -0.9, 0.4); break;
+        case 'kreuzchen': for (let i = 0; i < 22; i++) { const x = x0 + 30 + R() * (x1 - x0 - 40), y = cy - h * (0.9 - R() * 0.9); muster.push(`<path d="M${x - 2} ${y - 2} l4 4 M${x + 2} ${y - 2} l-4 4" stroke="#3a1e1e" stroke-width="1.3"/>`); } break;
+        case 'punktreihe': for (let x = x0 + 34; x < x1 - 10; x += 14) muster.push(`<circle cx="${x}" cy="${cy - h * 0.05}" r="2.6" fill="#2a2a20" opacity="0.6"/>`); break;
+        case 'regenbogen': muster.push(`<path d="M${x0 + 20} ${cy - h * 0.1} Q${(x0 + x1) / 2} ${cy - h * 0.32} ${x1} ${cy - h * 0.08} L${x1} ${cy + h * 0.14} Q${(x0 + x1) / 2} ${cy + h * 0.18} ${x0 + 20} ${cy + h * 0.15} Z" fill="#e2607a" opacity="0.62"/>`); punkte(26, '#2a2e2a', null, 1, 1.9, -0.85, 0.5); break;
+        case 'wellen': for (let i = 0; i < 9; i++) { const x = x0 + 36 + i * 16; muster.push(`<path d="M${x} ${cy - h * 1.1} q6 ${h * 0.4} 0 ${h * 0.8}" stroke="#0e2a33" stroke-width="3" fill="none" opacity="0.75"/>`); } break;
+        case 'platten': for (let x = x0 + 26; x < x1 - 4; x += 13) { const y = oben(x) + 4; muster.push(`<path d="M${x - 4} ${y + 3} L${x} ${y - 4} L${x + 4} ${y + 3} Z" fill="#cfcfc4" opacity="0.85"/>`); muster.push(`<path d="M${x - 3} ${cy + 3} L${x} ${cy - 2} L${x + 3} ${cy + 3} Z" fill="#cfcfc4" opacity="0.6"/>`); } break;
+      }
+      if (a.schuppen) for (let x = x0 + 38; x < x1 - 8; x += 9) for (let y = cy - h * 0.8; y < cy + h * 0.6; y += 8) {
+        muster.push(`<path d="M${x} ${(y + ((x / 9) % 2) * 4).toFixed(1)} a4 4 0 0 0 0 7" stroke="rgba(255,255,255,0.16)" fill="none" stroke-width="1"/>`);
+      }
+      if (a.saum) muster.push(`<path d="M100 ${unten(100) - 1} L106 ${unten(104) + 12}" stroke="#fff" stroke-width="2" opacity="0.8"/>`);
+      // Seitenlinie
+      muster.push(`<path d="M${x0 + 30} ${cy - h * 0.25} Q${(x0 + xe) / 2} ${cy - h * 0.12} ${xe - 6} ${cy - (spitz ? 0 : h * 0.02)}" stroke="rgba(0,0,0,0.25)" stroke-width="1" fill="none"/>`);
+    }
+    teile.push(`<clipPath id="${id}k"><path d="${koerper}"/></clipPath><g clip-path="url(#${id}k)">${muster.join('')}</g>`);
+
+    // Kiemendeckel, Brustflosse, Auge, Maul, Barteln
+    const kx = x0 + (a.kopf || 0) * 0.7 + 30;
+    teile.push(`<path d="M${kx} ${cy - h * 0.62} Q${kx + 9} ${cy} ${kx} ${cy + h * 0.62}" stroke="rgba(0,0,0,0.28)" stroke-width="1.6" fill="none"/>`);
+    teile.push(`<path d="M${kx + 6} ${cy + h * 0.2} Q${kx + 26} ${cy + h * 0.28} ${kx + 28} ${cy + h * 0.6} Q${kx + 14} ${cy + h * 0.5} ${kx + 6} ${cy + h * 0.32} Z" fill="${fl}" opacity="0.85"/>`);
+    const ar = Math.max(3.2, h * 0.17);
+    const ax = x0 + 12 + (a.kopf || 0) * 0.45, ay = cy - h * (a.platt ? 0.5 : 0.25);
+    if (!grau) {
+      teile.push(`<circle cx="${ax}" cy="${ay}" r="${ar}" fill="${a.auge || '#e8dca0'}"/><circle cx="${ax + 0.6}" cy="${ay}" r="${ar * 0.58}" fill="#111"/><circle cx="${ax - ar * 0.25}" cy="${ay - ar * 0.3}" r="${ar * 0.22}" fill="#fff"/>`);
+      if (a.platt) teile.push(`<circle cx="${ax + ar * 2.6}" cy="${ay - 2}" r="${ar}" fill="${a.auge || '#e8dca0'}"/><circle cx="${ax + ar * 2.6 + 0.6}" cy="${ay - 2}" r="${ar * 0.58}" fill="#111"/>`);
+    }
+    const mund = a.maul === 'lang' ? `M${x0 - 2} ${cy + 1} L${x0 + 22} ${cy + 3}` : a.maul === 'unten' ? `M${x0 + 4} ${cy + h * 0.35} q6 2 10 -1` : a.maul === 'gross' ? `M${x0} ${cy + 1} L${x0 + 16} ${cy + 4}` : `M${x0} ${cy + 1} q5 2 9 0`;
+    teile.push(`<path d="${mund}" stroke="rgba(0,0,0,0.45)" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
+    if (a.maul === 'nase') teile.push(`<path d="M${x0} ${cy - 2} L${x0 - 12} ${cy + 1} L${x0} ${cy + 4} Z" fill="${grau ? '#2e3a50' : a.s}"/>`);
+    const bart = grau ? '#2e3a50' : '#3a3020';
+    if (a.barteln === 'wels') {
+      teile.push(`<path d="M${x0 + 4} ${cy - 2} q-14 -18 -10 -40" stroke="${bart}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${x0 + 4} ${cy + 2} q-6 16 6 26" stroke="${bart}" stroke-width="1.5" fill="none"/>`);
+    } else if (a.barteln) {
+      const lang = a.barteln === 2 ? 10 : 7;
+      teile.push(`<path d="M${x0 + 3} ${cy + 3} q-2 ${lang} 4 ${lang + 3}" stroke="${bart}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`);
+      if (a.barteln === 2) teile.push(`<path d="M${x0 + 8} ${cy + 4} q0 ${lang} 6 ${lang + 2}" stroke="${bart}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`);
+    }
+    return `<svg viewBox="-6 0 252 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(art)}"><defs>${verlauf}</defs>${teile.join('')}</svg>`;
+  }
+
+  // ================== Ansichten ==================
+  function zeichnen() {
+    const ansicht = q.get('ansicht') || (q.get('spieler') ? 'spieler' : 'woche');
+    document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('aktiv', b.dataset.ansicht === ansicht));
+    const ziel = el('inhalt');
+    if (!D) return;
+    if (ansicht === 'gewaesser') ziel.innerHTML = ansichtGewaesser();
+    else if (ansicht === 'spieler') ziel.innerHTML = q.get('spieler') ? ansichtSpieler(q.get('spieler').toLowerCase()) : ansichtSpielerliste();
+    else ziel.innerHTML = ansichtWoche();
+    const titel = { woche: 'Wochen-Rangliste', gewaesser: 'Bestenliste', spieler: 'Spieler-Rekorde' }[ansicht];
+    document.title = `${q.get('spieler') && D.spieler[q.get('spieler').toLowerCase()] ? D.spieler[q.get('spieler').toLowerCase()].name + ' – ' : ''}${titel} · Angel-Rekorde`;
+  }
+
+  function zeileHtml(platz, login, rechts, unter = '', bildArt = '', trophaee = false) {
+    const p = ['🥇', '🥈', '🥉'][platz] || `${platz + 1}.`;
+    const tag = login && D.spieler[login] ? 'a' : 'div';
+    const href = tag === 'a' ? ` href="${spielerLink(login)}"` : '';
+    return `<${tag} class="zeile${trophaee ? ' trophaee' : ''}"${href}><span class="platz">${p}</span>${login ? ava(login) : ''}`
+      + `${bildArt ? `<span class="fischklein">${fischSvg(bildArt)}</span>` : ''}`
+      + `<span class="wer">${esc(login ? name(login) : '')}${unter ? `<small>${unter}</small>` : ''}</span><span class="wert">${rechts}</span></${tag}>`;
+  }
+
+  function wochenKarte(w, titel) {
+    if (!w) return '';
+    const seit = datum(w.seit);
+    const meiste = w.meiste.length ? w.meiste.map((e, i) => zeileHtml(i, e.login, `${zahl(e.anzahl)} 🐟`)).join('') : '<div class="leer">Noch keine Fänge.</div>';
+    const schwer = w.schwerste.length
+      ? w.schwerste.map((e, i) => zeileHtml(i, e.login, gewicht(e.kg), `${esc(e.art)} · ${esc(e.ort)}`, e.art, trophaeeVon(e.login, e.ort, e.art, e.kg))).join('')
+      : '<div class="leer">–</div>';
+    return `<div class="karte"><h2>${titel}</h2><div class="unter">ab Montag, ${seit}</div>
+      <h3>Meiste Fische</h3>${w.preisMeiste ? `<div class="preis">🎁 Gewinn: ${esc(w.preisMeiste)}</div>` : ''}${meiste}
+      <h3 style="margin-top:18px">Schwerster Fisch</h3>${w.preisSchwerster ? `<div class="preis">🎁 Gewinn: ${esc(w.preisSchwerster)}</div>` : ''}${schwer}</div>`;
+  }
+
+  function trophaeeVon(login, ort, art, kg) {
+    const r = D.spieler[login] && D.spieler[login].rekorde && D.spieler[login].rekorde[ort] && D.spieler[login].rekorde[ort][art];
+    if (r && Math.abs(r.kg - kg) < 0.0005) return r.trophaee;
+    const g = D.gewaesser.find((x) => x.name === ort), f = g && g.fische.find((x) => x.art === art);
+    return !!f && (kg - f.min) / (f.max - f.min) >= 0.8495;
+  }
+
+  function ansichtWoche() {
+    return `<div class="raster2">${wochenKarte(D.woche, '🏆 Diese Woche')}${wochenKarte(D.vorwoche, '📅 Letzte Woche')}</div>`;
+  }
+
+  function ansichtGewaesser() {
+    const namen = D.gewaesser.map((g) => g.name);
+    const ort = namen.includes(q.get('ort')) ? q.get('ort') : namen[0];
+    const g = D.gewaesser.find((x) => x.name === ort);
+    const wahl = D.gewaesser.map((x) => `<button class="chip-knopf${x.name === ort ? ' aktiv' : ''}" data-ort="${esc(x.name)}">${esc(x.name)}<small>ab Lvl ${x.level}</small></button>`).join('');
+    const beste = (BESTE[ort] || []).slice(0, 10);
+    const liste = beste.length
+      ? beste.map((e, i) => zeileHtml(i, e.login, gewicht(e.kg), esc(e.art), e.art, e.trophaee)).join('')
+      : '<div class="leer">Hier hat noch niemand gefangen.</div>';
+    const arten = g.fische.map((f) => {
+      const r = (ARTREKORD[ort] || {})[f.art];
+      return `<div class="fisch${r ? '' : ' fehlt'}${r && r.trophaee ? ' trophaee' : ''}">
+        ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${r && r.trophaee ? '<span class="pokal">🏆 TROPHÄE</span>' : ''}
+        ${fischSvg(f.art, !r)}<div class="art">${esc(f.art)}</div>
+        <div class="kg">${r ? gewicht(r.kg) : 'noch nicht gefangen'}</div>
+        <div class="info">${r ? `von <a href="${spielerLink(r.login)}">${esc(name(r.login))}</a>` : `bis ${gewicht(f.max)}`}</div></div>`;
+    }).join('');
+    return `<div class="gewaesser-wahl">${wahl}</div>
+      <div class="raster2" style="grid-template-columns:minmax(300px,1fr) minmax(300px,1.4fr)">
+        <div class="karte"><h2>🌊 ${esc(ort)}</h2><div class="unter">Top 10 – schwerster Fisch pro Spieler</div>${liste}</div>
+        <div class="karte"><h2>📖 Rekord je Fischart</h2><div class="unter">Wer hat den schwersten? Trophäen sind gold umrandet.</div><div class="fischraster">${arten}</div></div>
+      </div>`;
+  }
+
+  function ansichtSpielerliste() {
+    const filter = (el('suche').value || '').trim().toLowerCase();
+    const liste = Object.entries(D.spieler)
+      .filter(([l, s]) => !filter || l.includes(filter) || s.name.toLowerCase().includes(filter))
+      .sort((a, b) => b[1].fische - a[1].fische);
+    if (!liste.length) return '<div class="meldung">Keinen Spieler gefunden.</div>';
+    return `<h2>🎣 Alle Angler</h2><div class="unter">${liste.length} Spieler · klick auf einen Namen für seine Rekorde</div><div class="spielerliste">`
+      + liste.map(([l, s]) => `<a class="spielerkarte" href="${spielerLink(l)}">${ava(l)}<div style="min-width:0"><b>${esc(s.name)}</b><span>Level ${s.level} · ${zahl(s.fische)} Fische</span></div></a>`).join('')
+      + '</div>';
+  }
+
+  function ansichtSpieler(login) {
+    const s = D.spieler[login];
+    if (!s) return `<a class="zurueck" href="?ansicht=spieler">← alle Spieler</a><div class="meldung">„${esc(login)}“ hat noch keinen Fisch gefangen.<br>Im Twitch-Chat mit <b>!angeln</b> loslegen – danach erscheint hier die eigene Seite.</div>`;
+    const alleArten = new Set(D.gewaesser.flatMap((g) => g.fische.map((f) => f.art)));
+    const gefangen = new Set(Object.values(s.rekorde || {}).flatMap((a) => Object.keys(a)));
+    const trophaeen = Object.values(s.rekorde || {}).reduce((n, a) => n + Object.values(a).filter((r) => r.trophaee).length, 0);
+    const anteil = Math.round((gefangen.size / alleArten.size) * 100);
+
+    const bloecke = D.gewaesser.map((g) => {
+      const rek = (s.rekorde || {})[g.name] || {};
+      const kopf = `<div class="gewaesser-kopf"><h3>🌊 ${esc(g.name)}</h3><span>ab Level ${g.level} · ${Object.keys(rek).length} von ${g.fische.length} Arten</span></div>`;
+      if (!Object.keys(rek).length && s.level < g.level) {
+        return `<div class="gewaesser-block">${kopf}<div class="gesperrt">🔒 Noch gesperrt – ab Level ${g.level} kann ${esc(s.name)} hierher reisen.</div></div>`;
+      }
+      const kacheln = g.fische.map((f) => {
+        const r = rek[f.art];
+        return `<div class="fisch${r ? '' : ' fehlt'}${r && r.trophaee ? ' trophaee' : ''}">
+          ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${r && r.trophaee ? '<span class="pokal">🏆 TROPHÄE</span>' : ''}
+          ${fischSvg(f.art, !r)}<div class="art">${esc(f.art)}</div>
+          <div class="kg">${r ? gewicht(r.kg) : 'noch nicht gefangen'}</div>
+          <div class="info">${r ? `${zahl(r.anzahl)}× gefangen${r.datum ? ' · ' + datum(r.datum) : ''}` : `bis ${gewicht(f.max)}`}</div></div>`;
+      }).join('');
+      return `<div class="gewaesser-block">${kopf}<div class="fischraster">${kacheln}</div></div>`;
+    }).join('');
+
+    return `<a class="zurueck" href="?ansicht=spieler">← alle Spieler</a>
+      <div class="profil">${ava(login)}<div style="flex:1;min-width:220px"><h2>${esc(s.name)}</h2>
+        <div class="werte"><span class="wert-chip">Level <b>${s.level}</b></span><span class="wert-chip">🐟 <b>${zahl(s.fische)}</b> Fische</span>
+        <span class="wert-chip">💰 <b>${zahl(s.silber)}</b> Silber</span><span class="wert-chip">🏆 <b>${trophaeen}</b> Trophäen</span><span class="wert-chip">📍 ${esc(s.ort)}</span></div>
+        <div class="balken" title="${gefangen.size} von ${alleArten.size} Fischarten"><i style="width:${anteil}%"></i></div>
+        <div class="unter" style="margin:6px 0 0">${gefangen.size} von ${alleArten.size} Fischarten gefangen</div></div></div>
+      ${bloecke}`;
+  }
+
+  // ================== Navigation ==================
+  function gehe(params) {
+    const neu = new URLSearchParams(params);
+    history.pushState(null, '', '?' + neu.toString());
+    for (const k of [...q.keys()]) q.delete(k);
+    for (const [k, v] of neu) q.set(k, v);
+    zeichnen();
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelector('nav').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (b) gehe({ ansicht: b.dataset.ansicht });
+  });
+  el('inhalt').addEventListener('click', (e) => {
+    const ortKnopf = e.target.closest('[data-ort]');
+    if (ortKnopf) { gehe({ ansicht: 'gewaesser', ort: ortKnopf.dataset.ort }); return; }
+    const link = e.target.closest('a[href^="?"]');
+    if (link && !e.ctrlKey && !e.metaKey) { e.preventDefault(); gehe(Object.fromEntries(new URLSearchParams(link.getAttribute('href')))); }
+  });
+  addEventListener('popstate', () => {
+    for (const k of [...q.keys()]) q.delete(k);
+    for (const [k, v] of new URLSearchParams(location.search)) q.set(k, v);
+    zeichnen();
+  });
+  el('suche').addEventListener('input', () => {
+    if (!D) return;
+    const wert = el('suche').value.trim().toLowerCase();
+    const treffer = Object.entries(D.spieler).find(([l, s]) => s.name.toLowerCase() === wert || l === wert);
+    if (treffer) { el('suche').value = ''; gehe({ ansicht: 'spieler', spieler: treffer[0] }); }
+    else if ((q.get('ansicht') || 'woche') === 'spieler' && !q.get('spieler')) zeichnen();
+  });
+  el('suche').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const wert = el('suche').value.trim().toLowerCase();
+    if (wert) { el('suche').value = wert; gehe({ ansicht: 'spieler' }); el('suche').value = wert; zeichnen(); }
+  });
+
+  async function start() {
+    try { await laden(); zeichnen(); }
+    catch (e) {
+      el('untertitel').textContent = 'keine Daten';
+      el('inhalt').innerHTML = '<div class="meldung">Noch keine Daten da. Der Bot lädt sie hoch, sobald er läuft – schau in ein paar Minuten nochmal vorbei.</div>';
+    }
+  }
+  start();
+  // Alle 3 Minuten neue Daten holen (die Ansicht bleibt, wie sie ist).
+  setInterval(async () => { try { await laden(); zeichnen(); } catch (e) { /* später nochmal */ } }, 180000);
+</script>
+</body>
+</html>
