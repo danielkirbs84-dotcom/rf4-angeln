@@ -562,10 +562,27 @@
           ${befehl('!ingame DeinName', 'Trägt deinen RF4-Namen ein. Das musst du einmal machen, bevor du bei Verlosungen mitmachen kannst. So weiß der Streamer, wem er den Gewinn im Spiel schicken soll.', 'Beispiel: <code>!ingame Zander_Pro</code> · Der Name erscheint nur im Chat, nicht auf dieser Seite.')}
           ${befehl('!ingame', 'Zeigt dir, welchen RF4-Namen du eingetragen hast. Mit <code>!ingame @name</code> siehst du den eines anderen.')}
           ${befehl('!ingameweg', 'Löscht deinen eingetragenen RF4-Namen.')}
-          ${befehl('!mitmachen', `Mitmachen, solange eine Verlosung läuft (meist ${zahl(sp.verlosungMinuten)} Minuten). Der Bot bestätigt dir nach ein paar Sekunden „du bist dabei ✅“.`, 'Jeder ist nur einmal im Topf – mehrmals schreiben bringt nichts.')}
+          ${befehl('!mitmachen', `Mitmachen, solange eine Verlosung läuft (meist ${zahl(sp.verlosungMinuten)} Minuten). Der Bot bestätigt dir nach ein paar Sekunden „du bist dabei ✅“.`, 'Jeder ist nur einmal im Topf – mehrmals schreiben bringt nichts. Ein zweites Los gibt es nur als Extra-Los für Schuppen (siehe unten).')}
           ${befehl('!verlosung', 'Zeigt, ob gerade eine Verlosung läuft, wie lange noch, wie viele mitmachen und was es zu gewinnen gibt.')}
           ${befehl('!befehle', 'Kurze Übersicht dieser Befehle im Chat.')}
         </table>
+      </div>
+
+      <div class="karte"><h2>🐟 Schuppen – die Kanalpunkte</h2>
+        <div class="unter">Fürs Zuschauen sammelst du bei Twitch automatisch Schuppen. Einlösen kannst du sie unter dem Chat beim Schuppen-Symbol – was eine Belohnung kostet, steht dort.</div>
+        <table class="befehle">
+          ${befehl('🎣 Extra-Wurf', 'Dein nächstes <code>!angeln</code> geht sofort, auch wenn deine Rute noch im Wasser ist. Mehrere Extra-Würfe werden aufgehoben.')}
+          ${befehl('⭐ 30 min doppelte XP', 'Eine halbe Stunde lang bringt jeder Wurf doppelt so viele XP. Nochmal einlösen verlängert um 30 Minuten.')}
+          ${befehl('🪙 30 min doppeltes Silber', 'Eine halbe Stunde lang gibt jeder Fisch doppelt so viel Silber.')}
+          ${befehl('🏆 30 min Trophäen-Glück', 'Eine halbe Stunde lang ungefähr doppelte Chance auf Trophäenfische.')}
+          ${befehl('🎟️ Extra-Los', 'Ein zweites Los in der laufenden Verlosung – deine Chance verdoppelt sich. Eins pro Verlosung. Läuft gerade keine Verlosung oder fehlt dein RF4-Name, bekommst du die Schuppen automatisch zurück.')}
+          ${befehl('✨ 5 Goldköder (RF4)', 'Der Streamer schickt dir 5 Goldköder in RF4. Vorher <code>!ingame DeinName</code> eintragen, sonst gibt es die Schuppen zurück.')}
+          ${befehl('🎡 Glücksrad', 'Im Stream dreht sich ein Glücksrad nur für dich. Was du gewinnst, steht unten. Wollen mehrere gleichzeitig drehen, kommen sie nacheinander dran.')}
+        </table>
+        ${(sp.gluecksrad || []).length ? `<h3 style="margin-top:18px">Gewinne im Glücksrad</h3>
+        <table class="befehle">${sp.gluecksrad.map((g) => `<tr><td>${esc(g.symbol)} ${g.jackpot ? `<b style="color:var(--gold)">${esc(g.name)}</b>` : esc(g.name)}</td><td>${zahl(g.prozent)} %</td></tr>`).join('')}</table>
+        <div class="unter" style="margin-top:8px">Auf dem Rad sind alle Felder gleich groß. Gezogen wird aber fair nach diesen Prozenten – das Rad zeigt nur an, was der Bot gezogen hat. Boosts und Extra-Wurf bekommst du sofort, RF4-Gewinne schickt dir der Streamer im Spiel (RF4-Name nötig).</div>` : ''}
+        <p style="margin-top:12px">Ob gerade ein Boost läuft und wie lange noch, siehst du bei jedem <code>!angeln</code> und mit <code>!profil</code>.</p>
       </div>
 
       <div class="karte"><h2>📈 Level, XP und Silber</h2>
