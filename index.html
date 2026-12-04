@@ -86,7 +86,7 @@
   .fischraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
   .fisch {
     position: relative; background: var(--panel); border: 2px solid var(--linie); border-radius: 16px;
-    padding: 10px 12px 12px; text-align: center;
+    padding: 30px 12px 12px; text-align: center;
   }
   .fisch svg { width: 100%; height: 76px; display: block; }
   .fisch .art { font-weight: 700; font-size: 16px; margin-top: 2px; }
@@ -237,44 +237,111 @@
   const spielerLink = (login) => `?ansicht=spieler&spieler=${encodeURIComponent(login)}`;
   const seltenName = { mittel: 'MITTEL', selten: '✨ SELTEN', sehrselten: '💎 SEHR SELTEN' };
 
-  // ================== Fischbilder (selbst gezeichnet) ==================
-  // r = Rücken, s = Seite, b = Bauch, fl = Flossen. h = halbe Körperhöhe.
-  const ARTEN = {
-    Rotauge:     { h: 22, r: '#4f6c80', s: '#c3d1da', b: '#f3f4ef', fl: '#d9452b', auge: '#c0392b', schuppen: 1 },
-    Rotfeder:    { h: 23, r: '#5e7136', s: '#d6c67a', b: '#f4ecd0', fl: '#e04a2a', schuppen: 1 },
-    Barsch:      { h: 24, r: '#3d5a2a', s: '#a9b55a', b: '#efe6c0', fl: '#e0622a', muster: 'streifen', ruecken: 'zwei' },
-    Karausche:   { h: 29, buckel: 1.25, r: '#6e5a1e', s: '#c9a642', b: '#efd98a', fl: '#8a6a24', schuppen: 1, ruecken: 'lang-kurz' },
-    Schleie:     { h: 22, r: '#2f4a1e', s: '#7d8f3a', b: '#c4b05a', fl: '#33461f', schwanz: 'gerade', barteln: 1, auge: '#d35400' },
-    Karpfen:     { h: 27, buckel: 1.25, r: '#5a4a1c', s: '#b8913a', b: '#e8cf86', fl: '#8a5a2a', barteln: 2, schuppen: 1, ruecken: 'lang-kurz' },
-    Brassen:     { h: 33, buckel: 1.35, r: '#4d4f4a', s: '#a9a48c', b: '#ddd7c0', fl: '#4a4a44', ruecken: 'spitz' },
-    Hecht:       { h: 14, kopf: 8, r: '#3e5527', s: '#8aa04a', b: '#e8e4c0', fl: '#8a6a2a', muster: 'hellflecken', ruecken: 'hinten', schwanz: 'gabel', maul: 'lang' },
-    Aal:         { h: 8, kopf: 10, r: '#3a3a22', s: '#6d6a3a', b: '#d8d2a0', fl: '#4a4626', ruecken: 'saum', schwanz: 'spitz' },
-    Zander:      { h: 17, kopf: 12, r: '#4a5a5a', s: '#a7b2a8', b: '#eeeee6', fl: '#6d7a70', muster: 'streifen', ruecken: 'zwei', auge: '#f2f2d8' },
-    'Gründling': { h: 14, r: '#5c5a3e', s: '#a9a27c', b: '#e6e0c8', fl: '#8a8462', muster: 'punktreihe', barteln: 1 },
-    'Döbel':     { h: 20, r: '#3e4a5a', s: '#a8b0b8', b: '#ecece6', fl: '#c25a3a', schuppen: 1 },
-    Bachforelle: { h: 20, r: '#5a4a2a', s: '#b89a5a', b: '#f0e4c0', fl: '#8a6a3a', muster: 'rotpunkte', schwanz: 'gerade', fettflosse: 1 },
-    'Äsche':     { h: 19, r: '#4a5060', s: '#a0a4b4', b: '#e4e4ec', fl: '#7a4a6a', ruecken: 'segel', muster: 'punktreihe', fettflosse: 1 },
-    Regenbogenforelle: { h: 20, r: '#3d5a4a', s: '#b8c4bc', b: '#f2f0ea', fl: '#7a8a80', muster: 'regenbogen', schwanz: 'gerade', fettflosse: 1 },
-    Bachsaibling: { h: 20, r: '#2f4a3a', s: '#7a8a5a', b: '#e8743a', fl: '#e0622a', muster: 'hellpunkte', schwanz: 'gerade', saum: 1, fettflosse: 1 },
-    Aland:       { h: 22, r: '#3a4a5a', s: '#b8b8a8', b: '#f0ece0', fl: '#d07a4a', schuppen: 1 },
-    Barbe:       { h: 16, r: '#5a5a3a', s: '#b0a878', b: '#ece4c4', fl: '#c07a4a', barteln: 2, maul: 'unten' },
-    Rapfen:      { h: 18, r: '#3d4d5d', s: '#b4bcc4', b: '#f2f2f0', fl: '#8a8a90', maul: 'gross' },
-    Quappe:      { h: 15, kopf: 14, r: '#4a4226', s: '#8a7a4a', b: '#d8cca0', fl: '#5a5030', muster: 'marmor', barteln: 1, ruecken: 'zwei-lang', schwanz: 'rund' },
-    Huchen:      { h: 17, kopf: 10, r: '#5a3a3a', s: '#c09080', b: '#ece0d4', fl: '#8a5a50', muster: 'kreuzchen', fettflosse: 1 },
-    Wels:        { h: 18, kopf: 10, r: '#2a2e26', s: '#5a5e4a', b: '#c8c4a8', fl: '#2a2e26', muster: 'marmor', barteln: 'wels', ruecken: 'winzig', schwanz: 'rund', after: 'lang' },
-    Renke:       { h: 19, r: '#4a5a6a', s: '#c4ccd4', b: '#f4f6f8', fl: '#8a96a0', fettflosse: 1, schuppen: 1 },
-    Seesaibling: { h: 20, r: '#3a4a4a', s: '#8a9a8a', b: '#e8603a', fl: '#d04a2a', muster: 'hellpunkte', schwanz: 'gerade', saum: 1, fettflosse: 1 },
-    Seeforelle:  { h: 21, r: '#3a4a5a', s: '#b4bcc4', b: '#f0f0ec', fl: '#6a7480', muster: 'schwarzpunkte', schwanz: 'gerade', fettflosse: 1 },
-    Graskarpfen: { h: 19, r: '#4a5032', s: '#9aa068', b: '#e4e0c0', fl: '#5a5a3a', schuppen: 1 },
-    'Stör':      { h: 14, kopf: 4, r: '#4a4a50', s: '#8a8a92', b: '#e0dcd4', fl: '#5a5a60', barteln: 2, schwanz: 'stoer', maul: 'nase', muster: 'platten', ruecken: 'hinten' },
-    Makrele:     { h: 15, r: '#1f5a6a', s: '#9ab8c4', b: '#f2f4f4', fl: '#3a5a6a', muster: 'wellen', ruecken: 'zwei', schwanz: 'gabel' },
-    Dorsch:      { h: 19, r: '#6a6040', s: '#b0a478', b: '#efeadc', fl: '#7a7050', muster: 'tupfen', barteln: 1, ruecken: 'drei', schwanz: 'gerade' },
-    Seelachs:    { h: 18, r: '#2e3a44', s: '#6e7a84', b: '#d8dce0', fl: '#2e3a44', ruecken: 'drei', schwanz: 'gabel' },
-    Seewolf:     { h: 13, kopf: 14, r: '#5a6068', s: '#8a9098', b: '#c8ccd0', fl: '#4a5058', muster: 'querbaender', ruecken: 'saum', schwanz: 'rund', after: 'lang' },
-    Leng:        { h: 11, r: '#5a5030', s: '#9a8a5a', b: '#e0d8c0', fl: '#5a5030', barteln: 1, ruecken: 'zwei-lang', schwanz: 'rund', after: 'lang' },
-    Heilbutt:    { h: 32, kopf: 14, r: '#4a4234', s: '#6e6450', b: '#8c8068', fl: '#4a4234', muster: 'tupfen', ruecken: 'saum', after: 'lang', schwanz: 'gerade', platt: 1 },
+  // ================== Fischbilder (selbst gezeichnet, realistisch) ==================
+  // Jede Art: Körperform, Farben (r = Rücken, s = Seite, b = Bauch), Flossen, Schwanz, Maul, Barteln und Zeichnung.
+  // Gezeichnet mit weichen Licht-/Schattenverläufen, Hautstruktur, nassem Glanz, durchscheinenden Flossen.
+  const FORM = {
+    normal:  { o: [0.38, 0.64, 0.84, 0.96, 1.00, 0.94, 0.78, 0.56, 0.36, 0.24], u: [0.34, 0.56, 0.72, 0.82, 0.85, 0.80, 0.66, 0.48, 0.32, 0.24] },
+    hoch:    { o: [0.42, 0.72, 0.92, 1.00, 1.00, 0.93, 0.78, 0.56, 0.36, 0.23], u: [0.40, 0.62, 0.76, 0.82, 0.82, 0.76, 0.64, 0.48, 0.32, 0.23] },
+    brassen: { o: [0.40, 0.72, 0.94, 1.00, 0.96, 0.86, 0.70, 0.50, 0.32, 0.20], u: [0.38, 0.66, 0.86, 0.96, 1.00, 0.96, 0.84, 0.62, 0.38, 0.20] },
+    barsch:  { o: [0.40, 0.70, 0.92, 1.00, 0.97, 0.86, 0.70, 0.50, 0.32, 0.21], u: [0.34, 0.56, 0.70, 0.77, 0.78, 0.72, 0.60, 0.45, 0.30, 0.21] },
+    schlank: { o: [0.30, 0.50, 0.66, 0.78, 0.84, 0.84, 0.78, 0.64, 0.44, 0.27], u: [0.32, 0.52, 0.66, 0.76, 0.80, 0.80, 0.74, 0.60, 0.42, 0.27] },
+    hecht:   { o: [0.28, 0.42, 0.55, 0.65, 0.72, 0.75, 0.74, 0.63, 0.42, 0.26], u: [0.36, 0.54, 0.68, 0.78, 0.85, 0.87, 0.82, 0.68, 0.45, 0.26] },
+    forelle: { o: [0.36, 0.60, 0.80, 0.93, 0.98, 0.93, 0.80, 0.60, 0.40, 0.27], u: [0.34, 0.55, 0.72, 0.82, 0.85, 0.80, 0.68, 0.50, 0.34, 0.27] },
+    dorsch:  { o: [0.40, 0.66, 0.86, 0.97, 1.00, 0.92, 0.76, 0.56, 0.36, 0.22], u: [0.38, 0.62, 0.80, 0.90, 0.90, 0.80, 0.64, 0.46, 0.30, 0.22] },
+    aal:     { o: [0.34, 0.62, 0.84, 0.96, 1.00, 0.97, 0.90, 0.74, 0.48, 0.14], u: [0.34, 0.60, 0.82, 0.96, 1.00, 0.96, 0.88, 0.72, 0.46, 0.14] },
+    leng:    { o: [0.46, 0.76, 0.92, 1.00, 1.00, 0.96, 0.86, 0.68, 0.44, 0.20], u: [0.44, 0.72, 0.88, 0.96, 0.96, 0.92, 0.82, 0.64, 0.42, 0.20] },
+    wels:    { o: [0.52, 0.80, 0.95, 1.00, 0.96, 0.86, 0.72, 0.56, 0.40, 0.26], u: [0.50, 0.76, 0.90, 0.96, 0.94, 0.84, 0.70, 0.54, 0.38, 0.26] },
+    quappe:  { o: [0.50, 0.78, 0.94, 1.00, 0.96, 0.88, 0.76, 0.60, 0.42, 0.26], u: [0.46, 0.72, 0.86, 0.92, 0.90, 0.82, 0.70, 0.54, 0.38, 0.26] },
+    stoer:   { o: [0.14, 0.32, 0.55, 0.75, 0.88, 0.92, 0.85, 0.68, 0.42, 0.20], u: [0.10, 0.25, 0.50, 0.70, 0.80, 0.80, 0.70, 0.52, 0.32, 0.20] },
+    platt:   { o: [0.50, 0.76, 0.91, 0.98, 1.00, 0.97, 0.88, 0.70, 0.44, 0.20], u: [0.45, 0.72, 0.88, 0.97, 1.00, 0.97, 0.88, 0.70, 0.44, 0.20] },
   };
-  const STANDARD = { h: 20, r: '#4a5a6a', s: '#aab4bc', b: '#eef0f0', fl: '#7a8690' };
+  // Flossen: R = oben (Rücken), U = unten. u1/u2 = Anfang/Ende entlang des Körpers (0 = Maul, 1 = Schwanzansatz), hv/hh = Höhe vorn/hinten.
+  const FO = (u1, u2, hv, hh, x = {}) => Object.assign({ u1, u2, seite: 'oben', hv, hh, vor: 4, nach: 8, strahlen: Math.max(4, Math.round((u2 - u1) * 70)), bauch: 4 }, x);
+  const FU = (u1, u2, hv, hh, x = {}) => Object.assign(FO(u1, u2, hv, hh, x), { seite: 'unten', unten: 1 }, x);
+  const RUECKEN = {
+    normal: [FO(0.40, 0.56, 30, 10)],
+    spitz: [FO(0.44, 0.56, 36, 8, { nach: 6 })],
+    zwei: [FO(0.30, 0.52, 32, 12, { stachel: 1 }), FO(0.56, 0.73, 26, 12, { nach: 12 })],
+    drei: [FO(0.30, 0.44, 24, 10), FO(0.48, 0.64, 22, 9), FO(0.67, 0.82, 18, 8)],
+    zweiLang: [FO(0.33, 0.42, 12, 8), FO(0.45, 0.985, 11, 9, { vor: 2, nach: 6, bauch: 1 })],
+    segel: [FO(0.28, 0.60, 44, 22, { vor: 2, nach: 16, bauch: -2, flecken: '#3a1028' })],
+    hinten: [FO(0.74, 0.875, 25, 10, { vor: 12, nach: 16 })],
+    winzig: [FO(0.30, 0.36, 12, 6)],
+    langKurz: [FO(0.40, 0.80, 30, 7, { vor: 2, nach: 8, erster: 1 })],
+  };
+  const saumOben = (von, h = 10) => [FO(von, 1, h, h - 1, { vor: 2, nach: 4, bauch: 1 })];
+  const AFTER = { normal: [FU(0.68, 0.80, 20, 9, { nach: 10 })], lang: (von, h = 12) => [FU(von, 0.985, h, h - 2, { vor: 2, nach: 4, bauch: 1 })] };
+  const BAUCH = { normal: [FU(0.46, 0.54, 20, 7, { vor: 8, nach: 12 })], kehle: [FU(0.20, 0.26, 16, 6, { vor: 6, nach: 10 })], keine: [] };
+  const FETT = FO(0.835, 0.885, 9, 5, { strahlen: 1, fett: 1, vor: 2, nach: 4, bauch: 3 });
+
+  const FISCHE = {
+    Rotauge: { H: 36, r: '#3a5468', s: '#c2ced6', b: '#f2f2ec', iris: '#c8302a', flosse: '#7c5a4c', flosseUnten: '#d0482c', schuppen: 6.5, schuppenStaerke: 0.45 },
+    Rotfeder: { H: 37, r: '#4f5f2e', s: '#cdbd70', b: '#f2e8c8', iris: '#d8a030', flosse: '#b8452a', flosseUnten: '#e04a2a', brust: { farbe: '#d8582a' }, schwanzFarbe: '#c04a2a', schuppen: 6.5, schuppenStaerke: 0.45, ruecken: [FO(0.5, 0.64, 28, 9)] },
+    Barsch: { form: 'barsch', H: 42, kopfEnde: 0.3, spitze: 0.12, r: '#27361a', s: '#8f9a44', b: '#eee4c2', iris: '#e2ac2a', flosse: '#6a6c50', flosseUnten: '#d2552a', auge: { u: 0.105, y: -0.22, r: 7.4 }, maul: 'barsch', schuppen: 5.5, schuppenStaerke: 0.28,
+      ruecken: [FO(0.30, 0.53, 34, 14, { vor: 4, nach: 6, strahlen: 13, stachel: 1, fleck: 1 }), FO(0.56, 0.73, 26, 12, { vor: 4, nach: 12, strahlen: 13, bauch: 6 })],
+      after: [FU(0.63, 0.75, 22, 10, { vor: 6, nach: 12, strahlen: 9, bauch: 5 })], bauch: [FU(0.33, 0.42, 24, 8, { vor: 10, nach: 14, strahlen: 7, bauch: 3 })],
+      brust: { laenge: 30, farbe: '#c99a4a' }, schwanz: { laenge: 46, hoehe: 36, tief: 0.55 }, schwanzFarbe: '#b8683a', zeichnung: 'barsch' },
+    Karausche: { form: 'hoch', H: 50, spitze: 0.06, r: '#5c4a18', s: '#b89336', b: '#e8d088', iris: '#c89a30', flosse: '#6a5226', flosseUnten: '#8a6a2a', schuppen: 12, schuppenStaerke: 0.7, netz: 1,
+      ruecken: [FO(0.40, 0.80, 32, 8, { vor: 2, nach: 8, erster: 1, bauch: -3 })], schwanz: { tief: 0.25 } },
+    Schleie: { form: 'forelle', H: 36, r: '#25391a', s: '#6c7d30', b: '#b9a64e', iris: '#d0402a', flosse: '#2c3a1c', flosseUnten: '#2c3a1c', schuppen: 3, schuppenStaerke: 0.15, barteln: 'ecke',
+      ruecken: [FO(0.42, 0.56, 26, 12, { bauch: 8 })], after: [FU(0.66, 0.78, 20, 12, { bauch: 8 })], bauch: [FU(0.44, 0.53, 22, 10, { vor: 8, nach: 12, bauch: 7 })], schwanz: { tief: 0.08 } },
+    Karpfen: { form: 'hoch', H: 45, spitze: 0.06, kopfEnde: 0.26, r: '#352610', s: '#a17a2c', b: '#e6cd8c', iris: '#cf9c34', flosse: '#5e4026', flosseUnten: '#9e5634', auge: { u: 0.1, y: -0.2, r: 6 }, maul: 'karpfen', schuppen: 14, schuppenStaerke: 0.75, netz: 1,
+      ruecken: [FO(0.40, 0.80, 30, 7, { vor: 2, nach: 8, strahlen: 20, bauch: 2, erster: 1 })], after: [FU(0.71, 0.80, 26, 8, { vor: 6, nach: 10, strahlen: 7, bauch: 3, erster: 1 })], bauch: [FU(0.46, 0.54, 22, 7, { vor: 8, nach: 12, strahlen: 8, bauch: 3 })],
+      brust: { laenge: 28, farbe: '#9e5634' }, schwanz: { laenge: 54, hoehe: 42, tief: 0.6 }, barteln: 'karpfen' },
+    Brassen: { form: 'brassen', H: 50, spitze: 0.04, r: '#3e403a', s: '#9a957e', b: '#d8d2bc', iris: '#c8c0a0', flosse: '#3e3e38', flosseUnten: '#4a4842', maul: 'unten', schuppen: 7, schuppenStaerke: 0.4,
+      ruecken: RUECKEN.spitz, after: [FU(0.55, 0.86, 22, 12, { vor: 6, nach: 8 })], schwanz: { tief: 0.62, u: [1.05, 1.1] } },
+    Hecht: { form: 'hecht', H: 27, spitze: 0.1, kopfEnde: 0.25, r: '#28331a', s: '#6a7838', b: '#ece6cf', iris: '#d4a838', flosse: '#7a5a30', flosseUnten: '#8e5a30', auge: { u: 0.135, y: -0.36, r: 5.4 }, maul: 'hecht', schuppen: 5, schuppenStaerke: 0.22,
+      ruecken: [FO(0.74, 0.875, 25, 10, { vor: 12, nach: 16, strahlen: 14, bauch: 9, flecken: 1 })], after: [FU(0.76, 0.885, 22, 9, { vor: 10, nach: 14, strahlen: 12, bauch: 8, flecken: 1 })], bauch: [FU(0.52, 0.6, 18, 6, { vor: 9, nach: 12, strahlen: 8, bauch: 3 })],
+      brust: { laenge: 27, farbe: '#8e5a30' }, schwanz: { laenge: 50, hoehe: 34, tief: 0.42, flecken: 1 }, zeichnung: 'hecht' },
+    Aal: { form: 'aal', H: 13, spitze: 0, kopfEnde: 0.12, r: '#2c2e1a', s: '#5e5a30', b: '#d6cc98', iris: '#d0b040', flosse: '#3a3820', flosseUnten: '#4a4628', auge: { u: 0.04, y: -0.3, r: 2.8 }, schuppen: 0,
+      ruecken: saumOben(0.32, 9), after: AFTER.lang(0.42, 8), bauch: BAUCH.keine, brust: { laenge: 10 }, schwanz: { typ: 'rund', laenge: 14, hoehe: 10 } },
+    Zander: { form: 'schlank', H: 30, kopfEnde: 0.24, r: '#3e4c4c', s: '#9ea9a0', b: '#ecece4', iris: '#e8e4c8', flosse: '#6a7268', flosseUnten: '#b8b8a8', maul: 'barsch', schuppen: 4.5, schuppenStaerke: 0.25, zeichnung: 'zander',
+      ruecken: [FO(0.30, 0.52, 30, 12, { stachel: 1, flecken: '#1a2018' }), FO(0.56, 0.73, 24, 11, { nach: 12, flecken: '#1a2018' })], schwanz: { tief: 0.45, flecken: 1 } },
+    'Gründling': { form: 'schlank', H: 24, spitze: 0, r: '#4c4a32', s: '#a39c76', b: '#e8e2cc', iris: '#c8b070', flosse: '#8a8466', flosseUnten: '#a09a7a', maul: 'unten', barteln: 'ecke', schuppen: 5, schuppenStaerke: 0.35, zeichnung: 'reihe',
+      ruecken: [FO(0.40, 0.54, 28, 10, { flecken: 1 })], schwanz: { tief: 0.45, flecken: 1 } },
+    'Döbel': { form: 'forelle', H: 34, r: '#3a4656', s: '#aeb6bc', b: '#ececE6', iris: '#c8b070', flosse: '#4a4a48', flosseUnten: '#d0603a', maul: 'gross', schuppen: 8, schuppenStaerke: 0.5, netz: 1, schwanz: { tief: 0.45 }, schwanzFarbe: '#3a3a38' },
+    Bachforelle: { form: 'forelle', H: 32, r: '#4a3c22', s: '#a88c52', b: '#f0e2bc', iris: '#d0a040', flosse: '#7a6244', flosseUnten: '#c89a5a', maul: 'gross', schuppen: 3, schuppenStaerke: 0.12, fett: 1, schwanz: { tief: 0.15 },
+      punkte: [{ n: 30, farbe: '#1e1a12', r: [1.4, 2.6], y: [0.05, 0.55] }, { n: 12, farbe: '#d8352a', rand: '#f6efe0', r: [1.6, 2.6], y: [0.3, 0.65] }] },
+    'Äsche': { form: 'forelle', H: 30, kopfEnde: 0.2, r: '#3e4458', s: '#a4a8b8', b: '#e8e8f0', iris: '#c8b070', flosse: '#7a3a6a', flosseUnten: '#8a5a6a', schuppen: 6, schuppenStaerke: 0.5, fett: 1, ruecken: RUECKEN.segel, schwanz: { tief: 0.55 }, schwanzFarbe: '#6a5a6a',
+      punkte: [{ n: 9, farbe: '#1a1a22', r: [1.3, 2.2], y: [0.2, 0.55], u: [0.22, 0.5] }] },
+    Regenbogenforelle: { form: 'forelle', H: 32, r: '#3a5048', s: '#b6c2ba', b: '#f2f0ea', iris: '#c8b070', flosse: '#6a786e', flosseUnten: '#c0a0a0', maul: 'gross', schuppen: 3, schuppenStaerke: 0.12, fett: 1, zeichnung: 'regenbogen',
+      ruecken: [FO(0.40, 0.56, 28, 10, { flecken: '#1e221e' })], schwanz: { tief: 0.15, flecken: 1 }, punkte: [{ n: 50, farbe: '#1e221e', r: [0.9, 1.7], y: [0.02, 0.6] }] },
+    Bachsaibling: { form: 'forelle', H: 32, r: '#2c4632', s: '#6f805a', b: '#e8723a', iris: '#c8a040', flosse: '#4a5a3a', flosseUnten: '#e0622a', brust: { farbe: '#e0622a' }, saum: 1, maul: 'gross', schuppen: 0, fett: 1, zeichnung: 'wurm', schwanz: { tief: 0.1 },
+      punkte: [{ n: 22, farbe: '#e8dc8a', r: [1.1, 2.0], y: [0.25, 0.62] }, { n: 6, farbe: '#e0412a', rand: '#8ab8f0', r: [1.3, 1.9], y: [0.4, 0.6] }] },
+    Aland: { H: 34, r: '#34465a', s: '#bcbcae', b: '#f0ece0', iris: '#e0c040', flosse: '#7a6a5a', flosseUnten: '#d0783e', schuppen: 6, schuppenStaerke: 0.45 },
+    Barbe: { form: 'schlank', H: 28, kopfEnde: 0.22, spitze: -0.04, r: '#4e4e30', s: '#aca372', b: '#ece2c2', iris: '#c8b070', flosse: '#8a7050', flosseUnten: '#c86a3a', maul: 'unten', barteln: 'barbe', schuppen: 4.5, schuppenStaerke: 0.3,
+      ruecken: [FO(0.42, 0.55, 30, 8, { nach: 6 })], schwanz: { tief: 0.5 }, schwanzFarbe: '#9a6040' },
+    Rapfen: { form: 'schlank', H: 30, r: '#34445a', s: '#b0b8c2', b: '#f2f2f0', iris: '#d8d0b0', flosse: '#5a6068', flosseUnten: '#b0a0a0', maul: 'gross', schuppen: 5, schuppenStaerke: 0.4, schwanz: { tief: 0.62 } },
+    Quappe: { form: 'quappe', H: 26, spitze: 0, kopfEnde: 0.2, r: '#3e3820', s: '#7e6e40', b: '#d4c69c', iris: '#c8b070', flosse: '#5a5030', flosseUnten: '#5a5030', schuppen: 0, barteln: 'kinn', zeichnung: 'marmor',
+      ruecken: RUECKEN.zweiLang, after: AFTER.lang(0.48), bauch: BAUCH.kehle, schwanz: { typ: 'rund', laenge: 30, hoehe: 22 } },
+    Huchen: { form: 'schlank', H: 28, r: '#4e3434', s: '#b88c7c', b: '#ece0d4', iris: '#c8a060', flosse: '#7a5248', flosseUnten: '#a07060', maul: 'gross', schuppen: 3, schuppenStaerke: 0.12, fett: 1, schwanz: { tief: 0.3 },
+      punkte: [{ n: 26, farbe: '#2a1616', r: [1.2, 2], y: [0.02, 0.5], form: 'x' }] },
+    Wels: { form: 'wels', H: 30, spitze: 0, kopfEnde: 0.18, r: '#24281e', s: '#4e5440', b: '#c4c0a4', iris: '#a89a60', flosse: '#24281e', flosseUnten: '#30342a', auge: { u: 0.07, y: -0.35, r: 3.2 }, maul: 'wels', barteln: 'wels', schuppen: 0, zeichnung: 'marmor',
+      ruecken: RUECKEN.winzig, after: AFTER.lang(0.42, 14), schwanz: { typ: 'rund', laenge: 32, hoehe: 22 } },
+    Renke: { form: 'forelle', H: 32, kopfEnde: 0.2, r: '#3e5064', s: '#c0c8d2', b: '#f4f6f8', iris: '#d0d0c0', flosse: '#7a8690', flosseUnten: '#9aa4ac', schuppen: 6, schuppenStaerke: 0.5, fett: 1, schwanz: { tief: 0.55 } },
+    Seesaibling: { form: 'forelle', H: 32, r: '#2e4040', s: '#7a8c84', b: '#e8603a', iris: '#c8a040', flosse: '#4a5a52', flosseUnten: '#d84a2a', brust: { farbe: '#d84a2a' }, saum: 1, maul: 'gross', schuppen: 0, fett: 1, schwanz: { tief: 0.35 },
+      punkte: [{ n: 20, farbe: '#e8e0b0', r: [1.1, 2.0], y: [0.1, 0.6] }, { n: 5, farbe: '#e0412a', r: [1.2, 1.7], y: [0.4, 0.6] }] },
+    Seeforelle: { form: 'forelle', H: 33, r: '#34465a', s: '#b4bcc4', b: '#f0f0ec', iris: '#d0b060', flosse: '#5a6670', flosseUnten: '#8a9298', maul: 'gross', schuppen: 3, schuppenStaerke: 0.15, fett: 1, schwanz: { tief: 0.15 },
+      punkte: [{ n: 26, farbe: '#20242a', r: [1.3, 2.4], y: [0.04, 0.5], form: 'x' }] },
+    Graskarpfen: { form: 'schlank', H: 30, r: '#464c2c', s: '#9aa064', b: '#e4e0c0', iris: '#c8b070', flosse: '#4a4c30', flosseUnten: '#6a6a44', schuppen: 9, schuppenStaerke: 0.6, netz: 1, schwanz: { tief: 0.5 } },
+    'Stör': { form: 'stoer', H: 26, spitze: 0, kopfEnde: 0.22, r: '#42444a', s: '#7e8088', b: '#e0dcd4', iris: '#b0a070', flosse: '#4a4c54', flosseUnten: '#6a6c72', auge: { u: 0.17, y: -0.35, r: 3.4 }, maul: 'unten', barteln: 'stoer', schuppen: 0, zeichnung: 'platten',
+      ruecken: [FO(0.76, 0.88, 20, 8, { vor: 6, nach: 10 })], after: [FU(0.78, 0.88, 16, 7)], bauch: [FU(0.6, 0.68, 14, 6)], schwanz: { typ: 'stoer', laenge: 52, hoehe: 34 } },
+    Makrele: { form: 'schlank', H: 26, r: '#1c4e5c', s: '#a8c4cc', b: '#f2f4f4', iris: '#c8c8c0', flosse: '#3a5462', flosseUnten: '#8aa0a8', schuppen: 0, zeichnung: 'wellen',
+      ruecken: [FO(0.32, 0.46, 24, 6, { stachel: 1 }), FO(0.58, 0.68, 16, 8)], after: [FU(0.62, 0.7, 14, 7)], schwanz: { tief: 0.7, hoehe: 30 } },
+    Dorsch: { form: 'dorsch', H: 32, r: '#6a5e3a', s: '#b0a274', b: '#efe8d8', iris: '#c8b070', flosse: '#7a6e4e', flosseUnten: '#9a8e70', barteln: 'kinn', schuppen: 0, seitenlinie: 'hell',
+      ruecken: RUECKEN.drei, after: [FU(0.42, 0.6, 18, 9), FU(0.64, 0.8, 16, 8)], bauch: BAUCH.kehle, schwanz: { tief: 0.05 },
+      punkte: [{ n: 55, farbe: '#5a4a26', r: [1.2, 2.6], y: [0, 0.62], op: 0.5 }] },
+    Seelachs: { form: 'schlank', H: 30, r: '#26323c', s: '#5e6a74', b: '#d4d8dc', iris: '#c0c0b0', flosse: '#26323c', flosseUnten: '#3a464e', schuppen: 0, seitenlinie: 'hell',
+      ruecken: RUECKEN.drei, after: [FU(0.42, 0.6, 18, 9), FU(0.64, 0.8, 16, 8)], bauch: [FU(0.26, 0.32, 16, 6)], schwanz: { tief: 0.3 } },
+    Seewolf: { form: 'quappe', H: 24, spitze: 0.04, kopfEnde: 0.2, r: '#4e545c', s: '#868c94', b: '#c8ccd0', iris: '#b0a070', flosse: '#4a5058', flosseUnten: '#5a6068', maul: 'gross', schuppen: 0, zeichnung: 'querbaender',
+      ruecken: saumOben(0.22, 12), after: AFTER.lang(0.5), bauch: BAUCH.keine, schwanz: { typ: 'rund', laenge: 22, hoehe: 18 } },
+    Leng: { form: 'leng', H: 20, kopfEnde: 0.16, r: '#4e4628', s: '#8e7e50', b: '#ded4bc', iris: '#c0a868', flosse: '#4e4628', flosseUnten: '#5a5232', saum: 1, barteln: 'kinn', schuppen: 0,
+      ruecken: RUECKEN.zweiLang, after: AFTER.lang(0.45, 10), bauch: BAUCH.kehle, schwanz: { typ: 'rund', laenge: 24, hoehe: 16 } },
+    Heilbutt: { form: 'platt', H: 58, spitze: 0.1, kopfEnde: 0.22, r: '#3a362a', s: '#544e3e', b: '#665e4a', iris: '#c8b070', flosse: '#3e3a2e', flosseUnten: '#3e3a2e', auge: { u: 0.11, y: -0.5, r: 5.4 }, zweiAugen: 1, maul: 'gross', schuppen: 0,
+      ruecken: saumOben(0.2, 16), after: AFTER.lang(0.32, 15), bauch: [FU(0.24, 0.29, 12, 6)], schwanz: { laenge: 42, hoehe: 40, tief: 0.12 },
+      punkte: [{ n: 40, farbe: '#2a261c', r: [2, 4.5], y: [0.08, 0.92], op: 0.35 }, { n: 20, farbe: '#8a8068', r: [1.5, 3], y: [0.1, 0.9], op: 0.35 }] },
+  };
 
   let svgNr = 0;
   function zufall(text) { // gleicher Fisch = gleiches Muster
@@ -282,122 +349,327 @@
     return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
   }
 
-  function fischSvg(art, grau = false) {
-    const a = Object.assign({}, STANDARD, ARTEN[art] || {});
-    const id = 'f' + (++svgNr);
-    const cy = 60, h = a.h, x0 = 18 + (a.kopf || 0) * 0.3, x1 = 192;
-    const bk = a.buckel || 1;
-    const spitz = a.schwanz === 'spitz';
-    const xe = spitz ? 226 : x1;
-    const t = Math.max(17, h * 1.05);
-    const R = zufall(art);
-    const fl = grau ? '#2a3448' : a.fl;
-    const teile = [];
+  // grau = noch nicht gefangen (dunkle Silhouette), springt = gebogen im Sprung (Trophäen), klein = ohne feine Details (kleine Symbole)
+  const fischVorlagen = {};
+  function fischSvg(art, grau = false, opt = {}) {
+    const schluessel = [art, grau ? 1 : 0, opt.springt ? 1 : 0, opt.klein ? 1 : 0].join('|');
+    if (!fischVorlagen[schluessel]) fischVorlagen[schluessel] = fischZeichnen(art, grau, !!opt.springt, !!opt.klein);
+    return fischVorlagen[schluessel].split('¤').join('f' + (++svgNr));
+  }
 
-    // Körperumriss
-    const koerper = spitz
-      ? `M${x0} ${cy} C${x0 + 20} ${cy - h * 1.2} ${x0 + 120} ${cy - h * 1.1} ${xe} ${cy} C${x0 + 120} ${cy + h * 1.05} ${x0 + 20} ${cy + h * 1.1} ${x0} ${cy} Z`
-      : `M${x0} ${cy} C${x0 + 22} ${cy - h * 1.18 * bk} ${x1 - 72} ${cy - h * 1.08 * bk} ${x1} ${cy - h * 0.28} L${x1} ${cy + h * 0.25} C${x1 - 72} ${cy + h * 0.98} ${x0 + 22} ${cy + h * 1.05} ${x0} ${cy} Z`;
-    const oben = (x) => { // ungefähre Rückenlinie, für Flossen
-      const u = Math.min(1, Math.max(0, (x - x0) / (xe - x0)));
-      return cy - h * (spitz ? 1 : bk) * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.02)) * 0.9 - (spitz ? 0 : h * 0.12 * u);
+  function fischZeichnen(art, grau, springt, klein) {
+    const a = Object.assign({ form: 'normal', H: 34, spitze: 0.08, kopfEnde: 0.24, schuppen: 6, schuppenStaerke: 0.35, maul: 'normal', iris: '#d0b060', flosse: '#6a6a60', flosseUnten: '#7a7a70', r: '#4a5a6a', s: '#aab4bc', b: '#eef0f0' }, FISCHE[art] || {});
+    const id = '¤', Z = zufall(art);
+    const cy = 100, xs = 34, xp = 320, H = a.H;
+    const X = (u) => xs + (xp - xs) * u;
+    const form = FORM[a.form] || FORM.normal;
+    const oben = [-a.spitze, ...form.o], unten = [a.spitze, ...form.u];
+    const wert = (l, u) => { const p = Math.min(1, Math.max(0, u)) * 10, i = Math.min(9, Math.floor(p)); return l[i] + (l[i + 1] - l[i]) * (p - i); };
+    const yO = (u) => cy - wert(oben, u) * H;
+    const yU = (u) => cy + wert(unten, u) * H;
+    const zw = (anteil, u) => yO(u) + (yU(u) - yO(u)) * anteil;
+    const f = (n) => n.toFixed(1);
+    const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+    const ton = (hex, k) => `rgb(${rgb(hex).map((v) => Math.min(255, Math.round(v * k))).join(',')})`;
+    const G = grau ? { r: '#222c3e', s: '#2b364c', b: '#323e56', flosse: '#2a3448', flosseUnten: '#2a3448' } : a;
+    const weich = (p) => {
+      let d = '';
+      for (let i = 0; i < p.length - 1; i++) {
+        const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)];
+        d += ` C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`;
+      }
+      return d;
     };
-    const unten = (x) => {
-      const u = Math.min(1, Math.max(0, (x - x0) / (xe - x0)));
-      return cy + h * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.02)) * 0.85;
+    const linie = (pts) => `M${f(pts[0][0])} ${f(pts[0][1])}${weich(pts)}`;
+    const stellen = (von, bis, n = 12) => Array.from({ length: n + 1 }, (_, i) => von + (bis - von) * i / n);
+    const band = (von, bis, u0 = 0, u1 = 1, n = 14) => {
+      const o = stellen(u0, u1, n).map((u) => [X(u), zw(von, u)]), un = stellen(u1, u0, n).map((u) => [X(u), zw(bis, u)]);
+      return `${linie(o)} L${f(un[0][0])} ${f(un[0][1])}${weich(un)} Z`;
     };
+    const kurve = (x0, y0, x1, y1, x2, y2, farbe, breite) => `<path d="M${f(x0)} ${f(y0)} Q${f(x1)} ${f(y1)} ${f(x2)} ${f(y2)}" stroke="${farbe}" stroke-width="${breite}" fill="none" stroke-linecap="round"/>`;
 
-    // Flossen hinter dem Körper
-    const flosse = (d, deckend = 0.92) => teile.push(`<path d="${d}" fill="${fl}" opacity="${deckend}"/>`);
-    const rf = (xa, xb, hoehe) => `M${xa} ${oben(xa) + 6} L${xa + (xb - xa) * 0.3} ${oben(xa) - hoehe} L${xb} ${oben(xb) - hoehe * 0.35} L${xb} ${oben(xb) + 6} Z`;
-    switch (a.ruecken) {
-      case 'zwei': flosse(rf(64, 104, 18)); flosse(rf(112, 150, 13)); break;
-      case 'drei': flosse(rf(62, 90, 13)); flosse(rf(96, 128, 12)); flosse(rf(134, 164, 10)); break;
-      case 'zwei-lang': flosse(rf(70, 90, 7)); flosse(`M96 ${oben(96) + 6} Q130 ${oben(130) - 10} ${x1 + 2} ${cy - h * 0.25} L${x1} ${cy} L96 ${cy} Z`); break;
-      case 'segel': flosse(`M68 ${oben(68) + 6} Q84 ${oben(84) - 34} 148 ${oben(148) - 18} L150 ${oben(150) + 6} Z`); break;
-      case 'hinten': flosse(rf(146, 178, 14)); break;
-      case 'winzig': flosse(rf(84, 96, 7)); break;
-      case 'spitz': flosse(rf(96, 126, 22)); break;
-      case 'lang-kurz': flosse(`M80 ${oben(80) + 6} L92 ${oben(92) - 15} L150 ${oben(150) - 6} L150 ${oben(150) + 6} Z`); break;
-      case 'saum': flosse(`M${x0 + 50} ${oben(x0 + 50) + 4} Q${(x0 + xe) / 2 + 20} ${oben((x0 + xe) / 2) - 12} ${xe + (spitz ? 0 : 4)} ${cy - (spitz ? 0 : h * 0.2)} L${xe} ${cy} L${x0 + 50} ${cy} Z`); break;
-      default: flosse(rf(92, 132, 16));
+    const pO = stellen(0, 1, 10).map((u) => [X(u), yO(u)]);
+    const pU = stellen(1, 0, 10).map((u) => [X(u), yU(u)]);
+    const koerper = `M${f(pO[0][0])} ${f(pO[0][1])}${weich(pO)} L${f(pU[0][0])} ${f(pU[0][1])}${weich(pU)} Z`;
+
+    const defs = [], teile = [];
+    defs.push(`<filter id="${id}w" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>`);
+    defs.push(`<filter id="${id}w2" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.1"/></filter>`);
+    defs.push(`<filter id="${id}w3" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.45"/></filter>`);
+    if (!klein && !grau) {
+      defs.push(`<filter id="${id}t" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.3 0.9" numOctaves="2" seed="${Math.floor(Z() * 90)}"/><feColorMatrix type="saturate" values="0"/></filter>`);
+      defs.push(`<filter id="${id}m" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="3" seed="${Math.floor(Z() * 90)}"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer></filter>`);
     }
-    if (a.fettflosse) flosse(`M152 ${oben(152) + 4} Q158 ${oben(156) - 8} 166 ${oben(164) + 4} Z`);
-    if (a.after === 'lang') flosse(`M${x0 + 70} ${unten(x0 + 70) - 4} Q${(x0 + xe) / 2 + 30} ${unten((x0 + xe) / 2) + 12} ${xe + (spitz ? 0 : 4)} ${cy + (spitz ? 0 : h * 0.2)} L${xe} ${cy} L${x0 + 70} ${cy} Z`);
-    else flosse(`M142 ${unten(142) - 5} L152 ${unten(150) + 12} L170 ${unten(168) + 4} L168 ${unten(166) - 5} Z`);
-    flosse(`M100 ${unten(100) - 5} L106 ${unten(104) + 13} L120 ${unten(116) + 2} Z`); // Bauchflosse
+    defs.push(`<linearGradient id="${id}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ton(G.r, 0.75)}"/><stop offset="0.2" stop-color="${G.r}"/><stop offset="0.45" stop-color="${G.s}"/><stop offset="0.62" stop-color="${ton(G.s, 1.12)}"/><stop offset="0.8" stop-color="${G.b}"/><stop offset="1" stop-color="${ton(G.b, 0.78)}"/></linearGradient>`);
 
-    // Schwanz
-    if (!spitz) {
-      const s = a.schwanz || 'gabel';
-      const d = s === 'gerade' ? `M${x1 - 4} ${cy - h * 0.2} L${x1 + 30} ${cy - t * 0.95} Q${x1 + 25} ${cy} ${x1 + 30} ${cy + t * 0.95} L${x1 - 4} ${cy + h * 0.2} Z`
-        : s === 'rund' ? `M${x1 - 4} ${cy - h * 0.22} Q${x1 + 34} ${cy - t * 1.05} ${x1 + 32} ${cy} Q${x1 + 34} ${cy + t * 1.05} ${x1 - 4} ${cy + h * 0.22} Z`
-        : s === 'stoer' ? `M${x1 - 4} ${cy - h * 0.25} L${x1 + 38} ${cy - t * 1.25} Q${x1 + 18} ${cy + 2} ${x1 + 22} ${cy + t * 0.55} L${x1 - 4} ${cy + h * 0.22} Z`
-        : `M${x1 - 4} ${cy - h * 0.2} Q${x1 + 12} ${cy - h * 0.5} ${x1 + 34} ${cy - t} Q${x1 + 20} ${cy} ${x1 + 34} ${cy + t} Q${x1 + 12} ${cy + h * 0.5} ${x1 - 4} ${cy + h * 0.2} Z`;
-      flosse(d, 1);
-    }
-
-    // Körper mit Farbverlauf
-    const verlauf = grau
-      ? `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3a50"/><stop offset="1" stop-color="#253045"/></linearGradient>`
-      : `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0.05" stop-color="${a.r}"/><stop offset="0.5" stop-color="${a.s}"/><stop offset="0.9" stop-color="${a.b}"/></linearGradient>`;
-    teile.push(`<path d="${koerper}" fill="url(#${id}g)"/>`);
-
-    // Muster (nur im Körper)
-    const muster = [];
-    if (!grau) {
-      const punkte = (anzahl, farbeP, rand, rMin, rMax, yVon = -0.7, yBis = 0.35) => {
-        for (let i = 0; i < anzahl; i++) {
-          const x = x0 + 28 + R() * (xe - x0 - 40), y = cy + h * (yVon + R() * (yBis - yVon)), r = rMin + R() * (rMax - rMin);
-          muster.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${farbeP}"${rand ? ` stroke="${rand}" stroke-width="1.2"` : ''}/>`);
+    // ---- Flossen: dünn, durchscheinend, feine Strahlen ----
+    let fNr = 0;
+    const flosse = (o) => {
+      const s = o.seite === 'oben' ? -1 : 1;
+      const rand = (u) => (s < 0 ? yO(u) : yU(u));
+      const farbe = grau ? G.flosse : (o.farbe || (o.unten ? G.flosseUnten : G.flosse));
+      const b1 = [X(o.u1), rand(o.u1) - s * 7], b2 = [X(o.u2), rand(o.u2) - s * 7];
+      const t1 = [X(o.u1) + (o.vor || 0), rand(o.u1) + s * o.hv], t2 = [X(o.u2) + (o.nach || 0), rand(o.u2) + s * o.hh];
+      const c = [(t1[0] + t2[0]) / 2, (t1[1] + t2[1]) / 2 + s * (o.bauch || 0)];
+      const q = (t) => [(1 - t) ** 2 * t1[0] + 2 * (1 - t) * t * c[0] + t * t * t2[0], (1 - t) ** 2 * t1[1] + 2 * (1 - t) * t * c[1] + t * t * t2[1]];
+      const n = Math.max(1, o.strahlen);
+      const spitzen = Array.from({ length: n + 1 }, (_, k) => q(k / n));
+      const fuss = Array.from({ length: n + 1 }, (_, k) => { const u = o.u1 + (o.u2 - o.u1) * (k / n); return [X(u), rand(u)]; });
+      let d = `M${f(b1[0])} ${f(b1[1])} L${f(t1[0])} ${f(t1[1])}`;
+      if (o.stachel) {
+        for (let k = 1; k <= n; k++) {
+          const mm = [(spitzen[k - 1][0] + spitzen[k][0]) / 2, (spitzen[k - 1][1] + spitzen[k][1]) / 2];
+          const fm = [(fuss[k - 1][0] + fuss[k][0]) / 2, (fuss[k - 1][1] + fuss[k][1]) / 2];
+          d += ` Q${f(mm[0] + (fm[0] - mm[0]) * 0.3)} ${f(mm[1] + (fm[1] - mm[1]) * 0.3)} ${f(spitzen[k][0])} ${f(spitzen[k][1])}`;
         }
-      };
-      switch (a.muster) {
-        case 'streifen': for (let x = x0 + 44; x < x1 - 14; x += 21) muster.push(`<path d="M${x} ${cy - h * 1.3} l6 0 l-4 ${h * 1.7} l-6 0 Z" fill="#1d2a12" opacity="0.42"/>`); break;
-        case 'querbaender': for (let x = x0 + 30; x < xe - 10; x += 24) muster.push(`<rect x="${x}" y="${cy - h * 1.3}" width="9" height="${h * 1.9}" fill="#1e232a" opacity="0.45"/>`); break;
-        case 'rotpunkte': punkte(16, '#1e1a12', null, 1.3, 2.4, -0.8, 0); punkte(9, '#d8352a', '#f6efe0', 1.6, 2.6, -0.4, 0.3); break;
-        case 'hellpunkte': punkte(22, '#f3e2a2', null, 1.2, 2.2, -0.8, 0.2); punkte(5, '#e0412a', '#9ec6ff', 1.4, 2, -0.3, 0.2); break;
-        case 'schwarzpunkte': punkte(22, '#20242a', null, 1.2, 2.4, -0.85, 0.15); break;
-        case 'tupfen': punkte(34, 'rgba(40,32,18,0.45)', null, 1.4, 3.2, -0.9, 0.5); break;
-        case 'hellflecken': punkte(30, 'rgba(240,236,190,0.55)', null, 1.6, 3.2, -0.8, 0.45); break;
-        case 'marmor': punkte(16, 'rgba(10,12,8,0.38)', null, 3.5, 7.5, -0.9, 0.4); break;
-        case 'kreuzchen': for (let i = 0; i < 22; i++) { const x = x0 + 30 + R() * (x1 - x0 - 40), y = cy - h * (0.9 - R() * 0.9); muster.push(`<path d="M${x - 2} ${y - 2} l4 4 M${x + 2} ${y - 2} l-4 4" stroke="#3a1e1e" stroke-width="1.3"/>`); } break;
-        case 'punktreihe': for (let x = x0 + 34; x < x1 - 10; x += 14) muster.push(`<circle cx="${x}" cy="${cy - h * 0.05}" r="2.6" fill="#2a2a20" opacity="0.6"/>`); break;
-        case 'regenbogen': muster.push(`<path d="M${x0 + 20} ${cy - h * 0.1} Q${(x0 + x1) / 2} ${cy - h * 0.32} ${x1} ${cy - h * 0.08} L${x1} ${cy + h * 0.14} Q${(x0 + x1) / 2} ${cy + h * 0.18} ${x0 + 20} ${cy + h * 0.15} Z" fill="#e2607a" opacity="0.62"/>`); punkte(26, '#2a2e2a', null, 1, 1.9, -0.85, 0.5); break;
-        case 'wellen': for (let i = 0; i < 9; i++) { const x = x0 + 36 + i * 16; muster.push(`<path d="M${x} ${cy - h * 1.1} q6 ${h * 0.4} 0 ${h * 0.8}" stroke="#0e2a33" stroke-width="3" fill="none" opacity="0.75"/>`); } break;
-        case 'platten': for (let x = x0 + 26; x < x1 - 4; x += 13) { const y = oben(x) + 4; muster.push(`<path d="M${x - 4} ${y + 3} L${x} ${y - 4} L${x + 4} ${y + 3} Z" fill="#cfcfc4" opacity="0.85"/>`); muster.push(`<path d="M${x - 3} ${cy + 3} L${x} ${cy - 2} L${x + 3} ${cy + 3} Z" fill="#cfcfc4" opacity="0.6"/>`); } break;
+      } else d += ` Q${f(c[0])} ${f(c[1])} ${f(t2[0])} ${f(t2[1])}`;
+      d += ` L${f(b2[0])} ${f(b2[1])} Z`;
+      const gid = `${id}f${fNr}`, cid = `${id}fc${fNr++}`;
+      defs.push(`<linearGradient id="${gid}" x1="0" y1="${s < 0 ? 1 : 0}" x2="0" y2="${s < 0 ? 0 : 1}"><stop offset="0" stop-color="${farbe}" stop-opacity="${grau ? 0.95 : 0.9}"/><stop offset="0.6" stop-color="${farbe}" stop-opacity="${grau ? 0.9 : 0.62}"/><stop offset="1" stop-color="${ton(farbe, 1.15)}" stop-opacity="${grau ? 0.85 : 0.38}"/></linearGradient>`);
+      let innen = '';
+      if (!grau && !o.fett) {
+        for (let k = 0; k <= n; k++) {
+          const dick = o.stachel ? 1.3 : (o.erster && k === 0 ? 2.2 : 0.75);
+          innen += `<path d="M${f(fuss[k][0])} ${f(fuss[k][1])} L${f(spitzen[k][0])} ${f(spitzen[k][1])}" stroke="${ton(farbe, 0.5)}" stroke-width="${dick}" stroke-opacity="${o.stachel ? 0.75 : 0.5}" stroke-linecap="round"/>`;
+          if (k < n && !klein) innen += `<path d="M${f(fuss[k][0] + 1.2)} ${f(fuss[k][1])} L${f(spitzen[k][0] + 1.2)} ${f(spitzen[k][1])}" stroke="#fff" stroke-width="0.5" stroke-opacity="0.18"/>`;
+        }
+        if (o.fleck) { const mm = spitzen[n - 2], fu = fuss[n - 2]; innen += `<ellipse cx="${f((mm[0] + fu[0]) / 2 + 4)}" cy="${f(mm[1] + (fu[1] - mm[1]) * 0.45)}" rx="7" ry="9" fill="#0e140a" opacity="0.8" filter="url(#${id}w2)"/>`; }
+        if (o.flecken) {
+          const fl = typeof o.flecken === 'string' ? o.flecken : '#2a1a0c';
+          for (let k = 0; k < 10 + n; k++) { const t = 0.08 + Z() * 0.84, h = 0.2 + Z() * 0.65, sp = q(t), fu = fuss[Math.round(t * n)]; innen += `<ellipse cx="${f(fu[0] + (sp[0] - fu[0]) * h)}" cy="${f(fu[1] + (sp[1] - fu[1]) * h)}" rx="2.2" ry="1.6" fill="${fl}" opacity="0.55" filter="url(#${id}w3)"/>`; }
+        }
+        if (a.saum && o.unten) innen += `<path d="M${f(fuss[0][0])} ${f(fuss[0][1])} L${f(spitzen[0][0])} ${f(spitzen[0][1])}" stroke="#fff" stroke-width="2.6" stroke-opacity="0.9" stroke-linecap="round"/>`;
       }
-      if (a.schuppen) for (let x = x0 + 38; x < x1 - 8; x += 9) for (let y = cy - h * 0.8; y < cy + h * 0.6; y += 8) {
-        muster.push(`<path d="M${x} ${(y + ((x / 9) % 2) * 4).toFixed(1)} a4 4 0 0 0 0 7" stroke="rgba(255,255,255,0.16)" fill="none" stroke-width="1"/>`);
-      }
-      if (a.saum) muster.push(`<path d="M100 ${unten(100) - 1} L106 ${unten(104) + 12}" stroke="#fff" stroke-width="2" opacity="0.8"/>`);
-      // Seitenlinie
-      muster.push(`<path d="M${x0 + 30} ${cy - h * 0.25} Q${(x0 + xe) / 2} ${cy - h * 0.12} ${xe - 6} ${cy - (spitz ? 0 : h * 0.02)}" stroke="rgba(0,0,0,0.25)" stroke-width="1" fill="none"/>`);
-    }
-    teile.push(`<clipPath id="${id}k"><path d="${koerper}"/></clipPath><g clip-path="url(#${id}k)">${muster.join('')}</g>`);
+      teile.push(`<clipPath id="${cid}"><path d="${d}"/></clipPath><path d="${d}" fill="url(#${gid})"/><g clip-path="url(#${cid})">${innen}</g><path d="${d}" fill="none" stroke="${ton(farbe, 0.55)}" stroke-opacity="0.35" stroke-width="0.6"/>`);
+    };
 
-    // Kiemendeckel, Brustflosse, Auge, Maul, Barteln
-    const kx = x0 + (a.kopf || 0) * 0.7 + 30;
-    teile.push(`<path d="M${kx} ${cy - h * 0.62} Q${kx + 9} ${cy} ${kx} ${cy + h * 0.62}" stroke="rgba(0,0,0,0.28)" stroke-width="1.6" fill="none"/>`);
-    teile.push(`<path d="M${kx + 6} ${cy + h * 0.2} Q${kx + 26} ${cy + h * 0.28} ${kx + 28} ${cy + h * 0.6} Q${kx + 14} ${cy + h * 0.5} ${kx + 6} ${cy + h * 0.32} Z" fill="${fl}" opacity="0.85"/>`);
-    const ar = Math.max(3.2, h * 0.17);
-    const ax = x0 + 12 + (a.kopf || 0) * 0.45, ay = cy - h * (a.platt ? 0.5 : 0.25);
+    // ---- Schwanzflosse ----
+    {
+      const sw = Object.assign({ typ: 'gabel', laenge: 46, hoehe: Math.max(26, H * 0.88), tief: 0.5 }, a.schwanz || {});
+      const yT = yO(1), yB = yU(1), L = sw.laenge, T = sw.hoehe;
+      const farbe = grau ? G.flosse : (a.schwanzFarbe || G.flosse);
+      let d, randPunkt;
+      if (sw.typ === 'rund') {
+        d = `M${f(xp - 9)} ${f(yT)} Q${f(xp + L * 0.55)} ${f(cy - T * 1.15)} ${f(xp + L)} ${f(cy)} Q${f(xp + L * 0.55)} ${f(cy + T * 1.15)} ${f(xp - 9)} ${f(yB)} Z`;
+        randPunkt = (t) => { const w = (t - 0.5) * Math.PI * 0.85; return [xp + L * 0.95 * Math.cos(w), cy + T * 0.9 * Math.sin(w)]; };
+      } else {
+        const st = sw.typ === 'stoer';
+        const o = sw.o || (st ? [1.15, 1.05] : [1, 1]), un = sw.u || (st ? [0.5, 0.55] : [0.96, 1]);
+        const oT = [xp + L * o[0], cy - T * o[1]], uT = [xp + L * un[0], cy + T * un[1]], kerbe = st ? [xp + L * 0.3, cy + T * 0.15] : [xp + L * (1 - sw.tief), cy + 2];
+        d = `M${f(xp - 9)} ${f(yT)} Q${f(xp + L * 0.35)} ${f(yT - (st ? 12 : 5))} ${f(oT[0])} ${f(oT[1])} Q${f(kerbe[0] + 6)} ${f(cy - T * 0.3)} ${f(kerbe[0])} ${f(kerbe[1])} Q${f(kerbe[0] + 6)} ${f(cy + T * 0.3)} ${f(uT[0])} ${f(uT[1])} Q${f(xp + L * 0.3)} ${f(yB + 5)} ${f(xp - 9)} ${f(yB)} Z`;
+        randPunkt = (t) => {
+          if (t < 0.5) { const k = t * 2; return [oT[0] + (kerbe[0] - oT[0]) * k ** 1.3, oT[1] + (kerbe[1] - oT[1]) * k]; }
+          const k = (t - 0.5) * 2; return [kerbe[0] + (uT[0] - kerbe[0]) * k ** 0.77, kerbe[1] + (uT[1] - kerbe[1]) * k];
+        };
+      }
+      defs.push(`<linearGradient id="${id}sg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${farbe}" stop-opacity="0.92"/><stop offset="0.55" stop-color="${farbe}" stop-opacity="${grau ? 0.9 : 0.65}"/><stop offset="1" stop-color="${ton(farbe, 1.15)}" stop-opacity="${grau ? 0.85 : 0.4}"/></linearGradient>`);
+      let innen = '';
+      if (!grau) {
+        const nS = Math.max(8, Math.round(T * 0.6));
+        for (let k = 0; k <= nS; k++) { const t = k / nS, z = randPunkt(t), s0 = [xp - 4, yT + (yB - yT) * t]; innen += `<path d="M${f(s0[0])} ${f(s0[1])} Q${f((s0[0] + z[0]) / 2)} ${f(s0[1] + (z[1] - s0[1]) * 0.35)} ${f(z[0])} ${f(z[1])}" stroke="${ton(farbe, 0.5)}" stroke-width="0.7" stroke-opacity="0.5" fill="none"/>`; }
+        if (sw.flecken) for (let k = 0; k < 14; k++) { const t = Z(), z = randPunkt(t), h = 0.25 + Z() * 0.6; innen += `<ellipse cx="${f(xp + (z[0] - xp) * h)}" cy="${f(cy + (z[1] - cy) * h)}" rx="2.2" ry="1.6" fill="#2a1a0c" opacity="0.5" filter="url(#${id}w3)"/>`; }
+      }
+      teile.push(`<clipPath id="${id}sc"><path d="${d}"/></clipPath><path d="${d}" fill="url(#${id}sg)"/><g clip-path="url(#${id}sc)">${innen}</g><path d="${d}" fill="none" stroke="${ton(farbe, 0.55)}" stroke-opacity="0.35" stroke-width="0.6"/>`);
+    }
+    for (const o of [...(a.ruecken || RUECKEN.normal), ...(a.fett ? [FETT] : []), ...(a.after || AFTER.normal), ...(a.bauch || BAUCH.normal)]) flosse(o);
+
+    // ---- Körper ----
+    const xk = X(a.kopfEnde);
+    const im = [];
+    im.push(`<path d="${koerper}" fill="url(#${id}k)"/>`);
     if (!grau) {
-      teile.push(`<circle cx="${ax}" cy="${ay}" r="${ar}" fill="${a.auge || '#e8dca0'}"/><circle cx="${ax + 0.6}" cy="${ay}" r="${ar * 0.58}" fill="#111"/><circle cx="${ax - ar * 0.25}" cy="${ay - ar * 0.3}" r="${ar * 0.22}" fill="#fff"/>`);
-      if (a.platt) teile.push(`<circle cx="${ax + ar * 2.6}" cy="${ay - 2}" r="${ar}" fill="${a.auge || '#e8dca0'}"/><circle cx="${ax + ar * 2.6 + 0.6}" cy="${ay - 2}" r="${ar * 0.58}" fill="#111"/>`);
+      if (!klein) im.push(`<rect x="-200" y="-200" width="800" height="600" filter="url(#${id}m)" opacity="0.22" style="mix-blend-mode:multiply"/>`);
+      const z = a.zeichnung;
+      if (z === 'regenbogen') im.push(`<path d="${band(0.36, 0.56, 0.12, 0.98)}" fill="#d85a80" opacity="0.55" filter="url(#${id}w2)"/>`);
+      if (z === 'hecht') {
+        let fl = '';
+        for (let reihe = 0; reihe < 5; reihe++) {
+          const anteil = 0.12 + reihe * 0.11;
+          for (let u = a.kopfEnde + 0.02 + (reihe % 2) * 0.02; u < 0.97; u += 0.04 + Z() * 0.014) fl += `<ellipse cx="${f(X(u))}" cy="${f(zw(anteil, u) + (Z() - 0.5) * 3)}" rx="${f(2.6 + Z() * 1.8)}" ry="${f(1.5 + Z() * 0.9)}" fill="#e6dc9c" opacity="${f(0.55 + Z() * 0.3)}"/>`;
+        }
+        im.push(`<g filter="url(#${id}w3)">${fl}</g>`);
+      }
+      if (z === 'barsch' || z === 'zander') {
+        const stellenB = z === 'barsch' ? [0.36, 0.45, 0.535, 0.62, 0.7, 0.78, 0.86] : [0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86];
+        let b = '';
+        stellenB.forEach((u, i) => {
+          const x = X(u), w = z === 'zander' ? 5 : (i === 0 || i === 6 ? 4.5 : 7.5), tief = z === 'zander' ? 0.5 + Z() * 0.15 : (i % 2 ? 0.46 : 0.6);
+          b += `<path d="M${f(x - w)} ${f(yO(u) - 6)} L${f(x + w)} ${f(yO(u) - 6)} Q${f(x + w * 0.5)} ${f(zw(tief * 0.6, u))} ${f(x + 1)} ${f(zw(tief, u))} Q${f(x - w * 0.6)} ${f(zw(tief * 0.6, u))} ${f(x - w)} ${f(yO(u) - 6)} Z" fill="#141c0c" opacity="${z === 'zander' ? 0.38 : 0.62}"/>`;
+        });
+        im.push(`<g filter="url(#${id}w2)">${b}</g>`);
+      }
+      if (z === 'querbaender') {
+        let b = '';
+        for (let u = 0.24; u < 0.98; u += 0.075) b += `<path d="M${f(X(u) - 5)} ${f(yO(u) - 6)} L${f(X(u) + 5)} ${f(yO(u) - 6)} L${f(X(u) + 3)} ${f(zw(0.72, u))} L${f(X(u) - 4)} ${f(zw(0.72, u))} Z" fill="#1e232a" opacity="0.5"/>`;
+        im.push(`<g filter="url(#${id}w2)">${b}</g>`);
+      }
+      if (z === 'marmor') {
+        let b = '';
+        for (let k = 0; k < 34; k++) { const u = 0.05 + Z() * 0.93; b += `<ellipse cx="${f(X(u))}" cy="${f(zw(Z() * 0.75, u))}" rx="${f(4 + Z() * 7)}" ry="${f(3 + Z() * 4)}" fill="#0c0e08" opacity="${f(0.25 + Z() * 0.2)}"/>`; }
+        im.push(`<g filter="url(#${id}w2)">${b}</g>`);
+      }
+      if (z === 'reihe') {
+        let b = '';
+        for (let u = a.kopfEnde + 0.04; u < 0.96; u += 0.075) b += `<ellipse cx="${f(X(u))}" cy="${f(zw(0.45, u))}" rx="4.2" ry="3" fill="#2a2a1a" opacity="0.55"/>`;
+        for (let k = 0; k < 30; k++) { const u = 0.1 + Z() * 0.85; b += `<circle cx="${f(X(u))}" cy="${f(zw(Z() * 0.35, u))}" r="${f(0.8 + Z())}" fill="#2a2a1a" opacity="0.45"/>`; }
+        im.push(`<g filter="url(#${id}w3)">${b}</g>`);
+      }
+      if (z === 'wurm') {
+        let b = '';
+        for (let k = 0; k < 26; k++) { const u = 0.15 + Z() * 0.82, x = X(u), y = zw(0.04 + Z() * 0.3, u); b += kurve(x - 4, y, x, y + (Z() - 0.5) * 6, x + 4, y + (Z() - 0.5) * 3, '#cfcf96', 1.5); }
+        im.push(`<g opacity="0.6" filter="url(#${id}w3)">${b}</g>`);
+      }
+      if (z === 'wellen') {
+        let b = '';
+        for (let u = 0.24; u < 0.97; u += 0.045) { const x = X(u), y0 = yO(u) - 4, y1 = zw(0.42, u); b += `<path d="M${f(x)} ${f(y0)} Q${f(x + 5)} ${f(y0 + (y1 - y0) * 0.35)} ${f(x)} ${f(y0 + (y1 - y0) * 0.6)} Q${f(x - 4)} ${f(y0 + (y1 - y0) * 0.8)} ${f(x + 2)} ${f(y1)}" stroke="#0a2028" stroke-width="2.4" fill="none" opacity="0.75"/>`; }
+        im.push(`<g filter="url(#${id}w3)">${b}</g>`);
+      }
+      for (const p of a.punkte || []) {
+        let b = '';
+        const [u0, u1] = p.u || [a.kopfEnde + 0.03, 0.97];
+        for (let k = 0; k < p.n; k++) {
+          const u = u0 + Z() * (u1 - u0), x = X(u), y = zw(p.y[0] + Z() * (p.y[1] - p.y[0]), u), r = p.r[0] + Z() * (p.r[1] - p.r[0]);
+          if (p.form === 'x') b += `<path d="M${f(x - r)} ${f(y - r)} L${f(x + r)} ${f(y + r)} M${f(x + r)} ${f(y - r)} L${f(x - r)} ${f(y + r)}" stroke="${p.farbe}" stroke-width="${f(r * 0.8)}" stroke-linecap="round" opacity="${p.op || 0.75}"/>`;
+          else b += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${p.farbe}" opacity="${p.op || 0.85}"${p.rand ? ` stroke="${p.rand}" stroke-width="1.1" stroke-opacity="0.8"` : ''}/>`;
+        }
+        im.push(`<g filter="url(#${id}w3)">${b}</g>`);
+      }
+      // Schuppen: fein, nach oben und unten ausblendend
+      if (!klein && a.schuppen) {
+        const w = a.schuppen, r = w * 0.62;
+        const bogen = (x, y) => `<path d="M${f(x)} ${f(y - r)} A${f(r)} ${f(r)} 0 0 1 ${f(x)} ${f(y + r)}" stroke="${a.netz ? '#3a2208' : '#000'}" stroke-width="${a.netz ? 1.1 : 0.6}" fill="none" opacity="${a.netz ? 0.7 : 0.55}"/><path d="M${f(x - (a.netz ? 2.4 : 1))} ${f(y - r * 0.75)} A${f(r * 0.8)} ${f(r * 0.8)} 0 0 1 ${f(x - (a.netz ? 2.4 : 1))} ${f(y + r * 0.75)}" stroke="#fff6d8" stroke-width="${a.netz ? 1.2 : 0.5}" fill="none" opacity="${a.netz ? 0.45 : 0.35}"/>`;
+        defs.push(`<pattern id="${id}p" patternUnits="userSpaceOnUse" width="${w}" height="${w}">${bogen(w * 0.5, 0)}${bogen(w * 0.5, w)}${bogen(0, w * 0.5)}${bogen(w, w * 0.5)}</pattern>`);
+        const flaeche = `<rect x="${f(xk + 2)}" y="-200" width="600" height="600" fill="url(#${id}p)" opacity="${a.schuppenStaerke}"/>`;
+        if (springt) im.push(`<g opacity="0.75">${flaeche}</g>`);
+        else {
+          defs.push(`<linearGradient id="${id}sm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.25"/><stop offset="0.35" stop-color="#fff" stop-opacity="1"/><stop offset="0.7" stop-color="#fff" stop-opacity="0.8"/><stop offset="1" stop-color="#fff" stop-opacity="0.15"/></linearGradient>`);
+          defs.push(`<mask id="${id}mk" maskUnits="userSpaceOnUse" x="-200" y="-200" width="800" height="600"><rect x="-200" y="${f(cy - H * 1.05)}" width="800" height="${f(H * 2)}" fill="url(#${id}sm)"/></mask>`);
+          im.push(`<g mask="url(#${id}mk)">${flaeche}</g>`);
+        }
+      }
+      if (z === 'platten') {
+        let b = '';
+        for (const [anteil, gr] of [[0.03, 4.5], [0.45, 3.5], [0.86, 3]]) for (let u = a.kopfEnde + 0.03; u < 0.95; u += 0.05) { const x = X(u), y = zw(anteil, u); b += `<path d="M${f(x - gr)} ${f(y)} L${f(x)} ${f(y - gr)} L${f(x + gr)} ${f(y)} L${f(x)} ${f(y + gr * 0.7)} Z" fill="#dcd8cc" opacity="0.85" stroke="#2a2a2e" stroke-opacity="0.4" stroke-width="0.6"/>`; }
+        im.push(b);
+      }
+      // weiche Schatten oben, Licht am Bauch, nasser Glanz
+      im.push(`<path d="${band(-0.3, 0.3)}" fill="${ton(G.r, 0.8)}" opacity="0.55" filter="url(#${id}w)"/>`);
+      im.push(`<path d="${band(0.62, 0.88, 0.05, 0.9)}" fill="${G.b}" opacity="0.5" filter="url(#${id}w)"/>`);
+      im.push(`<path d="${band(0.9, 1.3)}" fill="#000" opacity="0.35" filter="url(#${id}w)"/>`);
+      im.push(`<path d="${band(0.2, 0.3, 0.1, 0.78)}" fill="#fff" opacity="0.32" filter="url(#${id}w)"/>`);
+      im.push(`<path d="${band(0.22, 0.245, 0.14, 0.62, 10)}" fill="#fff" opacity="0.35" filter="url(#${id}w3)"/>`);
+      if (!klein) im.push(`<rect x="-200" y="-200" width="800" height="600" filter="url(#${id}t)" opacity="0.13" style="mix-blend-mode:overlay"/>`);
+      const sl = linie(stellen(a.kopfEnde + 0.02, 1, 10).map((u) => [X(u), zw(0.4, u)]));
+      im.push(a.seitenlinie === 'hell'
+        ? `<path d="${sl}" stroke="#f2ecd8" stroke-width="1.5" fill="none" opacity="0.7"/>`
+        : `<path d="${sl}" stroke="#1a1a10" stroke-width="1" stroke-dasharray="1.2 2.2" fill="none" opacity="0.4"/>`);
     }
-    const mund = a.maul === 'lang' ? `M${x0 - 2} ${cy + 1} L${x0 + 22} ${cy + 3}` : a.maul === 'unten' ? `M${x0 + 4} ${cy + h * 0.35} q6 2 10 -1` : a.maul === 'gross' ? `M${x0} ${cy + 1} L${x0 + 16} ${cy + 4}` : `M${x0} ${cy + 1} q5 2 9 0`;
-    teile.push(`<path d="${mund}" stroke="rgba(0,0,0,0.45)" stroke-width="1.6" fill="none" stroke-linecap="round"/>`);
-    if (a.maul === 'nase') teile.push(`<path d="M${x0} ${cy - 2} L${x0 - 12} ${cy + 1} L${x0} ${cy + 4} Z" fill="${grau ? '#2e3a50' : a.s}"/>`);
-    const bart = grau ? '#2e3a50' : '#3a3020';
-    if (a.barteln === 'wels') {
-      teile.push(`<path d="M${x0 + 4} ${cy - 2} q-14 -18 -10 -40" stroke="${bart}" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M${x0 + 4} ${cy + 2} q-6 16 6 26" stroke="${bart}" stroke-width="1.5" fill="none"/>`);
-    } else if (a.barteln) {
-      const lang = a.barteln === 2 ? 10 : 7;
-      teile.push(`<path d="M${x0 + 3} ${cy + 3} q-2 ${lang} 4 ${lang + 3}" stroke="${bart}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`);
-      if (a.barteln === 2) teile.push(`<path d="M${x0 + 8} ${cy + 4} q0 ${lang} 6 ${lang + 2}" stroke="${bart}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`);
+    // Kopf: Schatten hinter dem Kiemendeckel, Kiemendeckel, Wangenglanz
+    im.push(`<path d="M${f(xk - 3)} ${f(yO(a.kopfEnde) + 2)} Q${f(xk + 12)} ${f(cy + H * 0.1)} ${f(xk - 5)} ${f(yU(a.kopfEnde) - 1)} L${f(xk + 8)} ${f(yU(a.kopfEnde) + 4)} Q${f(xk + 24)} ${f(cy + H * 0.1)} ${f(xk + 8)} ${f(yO(a.kopfEnde))} Z" fill="#000" opacity="${grau ? 0.15 : 0.3}" filter="url(#${id}w2)"/>`);
+    im.push(`<path d="M${f(xk - 4)} ${f(yO(a.kopfEnde) + 4)} Q${f(xk + 11)} ${f(cy + H * 0.1)} ${f(xk - 6)} ${f(yU(a.kopfEnde) - 2)}" stroke="#000" stroke-opacity="0.5" stroke-width="1.4" fill="none"/>`);
+    if (!grau) im.push(`<ellipse cx="${f(X(a.kopfEnde * 0.55))}" cy="${f(cy + H * 0.05)}" rx="${f((xk - xs) * 0.35)}" ry="${f(H * 0.22)}" fill="#fff" opacity="0.14" filter="url(#${id}w)"/>`);
+    im.push(`<path d="${koerper}" fill="none" stroke="#000" stroke-width="7" opacity="${grau ? 0.25 : 0.4}" filter="url(#${id}w)"/>`);
+    teile.push(`<clipPath id="${id}c"><path d="${koerper}"/></clipPath><g clip-path="url(#${id}c)">${im.join('')}</g>`);
+    teile.push(`<path d="${koerper}" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="0.8"/>`);
+
+    // ---- Brustflosse ----
+    {
+      const br = a.brust || {};
+      const p = [xk + 6, cy + H * 0.28], L = br.laenge || Math.min(30, Math.max(14, H * 0.7)), farbe = grau ? G.flosse : (br.farbe || G.flosseUnten);
+      const t1 = [p[0] + L * 0.95, p[1] + L * 0.05], t2 = [p[0] + L * 0.7, p[1] + L * 0.58];
+      const d = `M${f(p[0])} ${f(p[1] - 3)} Q${f(p[0] + L * 0.5)} ${f(p[1] - 5)} ${f(t1[0])} ${f(t1[1])} Q${f(p[0] + L * 1.02)} ${f(p[1] + L * 0.42)} ${f(t2[0])} ${f(t2[1])} Q${f(p[0] + L * 0.3)} ${f(p[1] + L * 0.32)} ${f(p[0])} ${f(p[1] + 4)} Z`;
+      let innen = '';
+      if (!grau) for (let k = 0; k <= 9; k++) { const t = k / 9, z = [t1[0] + (t2[0] - t1[0]) * t + Math.sin(t * Math.PI) * L * 0.15, t1[1] + (t2[1] - t1[1]) * t + Math.sin(t * Math.PI) * L * 0.1]; innen += `<path d="M${f(p[0] + 1)} ${f(p[1])} L${f(z[0])} ${f(z[1])}" stroke="${ton(farbe, 0.5)}" stroke-width="0.7" stroke-opacity="0.55"/>`; }
+      if (!grau && a.saum) innen += `<path d="M${f(p[0] + 1)} ${f(p[1] - 2)} Q${f(p[0] + L * 0.5)} ${f(p[1] - 4)} ${f(t1[0])} ${f(t1[1])}" stroke="#fff" stroke-width="2.2" stroke-opacity="0.85" fill="none"/>`;
+      teile.push(`<path d="${d}" fill="#000" opacity="${grau ? 0 : 0.18}" filter="url(#${id}w2)" transform="translate(1.5 2)"/><path d="${d}" fill="${farbe}" fill-opacity="${grau ? 0.9 : 0.55}"/>${innen}<path d="${d}" fill="none" stroke="${ton(farbe, 0.55)}" stroke-opacity="0.35" stroke-width="0.6"/>`);
     }
-    return `<svg viewBox="-6 0 252 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(art)}"><defs>${verlauf}</defs>${teile.join('')}</svg>`;
+
+    // ---- Maul, Barteln ----
+    const tip = [X(0), cy + a.spitze * H];
+    const lippe = grau ? '#151c28' : '#1e140a';
+    const strich = (d, breite = 1.5, op = 0.75) => teile.push(`<path d="${d}" stroke="${lippe}" stroke-opacity="${op}" stroke-width="${breite}" fill="none" stroke-linecap="round"/>`);
+    if (a.maul === 'hecht') {
+      strich(`M${f(tip[0] - 1)} ${f(tip[1] + 1)} Q${f(X(0.07))} ${f(cy + H * 0.12)} ${f(X(0.14))} ${f(cy + H * 0.22)}`);
+      if (!grau) teile.push(`<path d="M${f(tip[0])} ${f(tip[1] + 3)} Q${f(X(0.07))} ${f(cy + H * 0.2)} ${f(X(0.13))} ${f(cy + H * 0.3)}" stroke="#fff" stroke-opacity="0.25" stroke-width="1.2" fill="none"/>`);
+    } else if (a.maul === 'barsch' || a.maul === 'gross') {
+      const lang = a.maul === 'gross' ? 0.11 : 0.09;
+      strich(`M${f(tip[0] - 1)} ${f(tip[1])} Q${f(X(lang / 2))} ${f(tip[1] + 5)} ${f(X(lang))} ${f(tip[1] + 9)}`, 1.6);
+      if (!grau && a.maul === 'barsch') teile.push(`<path d="M${f(xk + 3)} ${f(cy - H * 0.04)} L${f(xk + 11)} ${f(cy - H * 0.04 + 3.5)} L${f(xk + 3)} ${f(cy - H * 0.04 + 6)} Z" fill="${ton(a.r, 0.8)}" opacity="0.6"/>`);
+    } else if (a.maul === 'karpfen') {
+      teile.push(`<path d="M${f(tip[0] - 3)} ${f(tip[1] - 2)} Q${f(tip[0] - 6)} ${f(tip[1] + 4)} ${f(tip[0] + 2)} ${f(tip[1] + 6)} Q${f(X(0.04))} ${f(tip[1] + 6)} ${f(X(0.055))} ${f(tip[1] + 2)}" stroke="${lippe}" stroke-opacity="0.6" stroke-width="1.4" fill="${grau ? 'none' : 'rgba(170,110,70,0.35)'}" stroke-linecap="round"/>`);
+    } else if (a.maul === 'unten') {
+      strich(`M${f(X(0.025))} ${f(yU(0.03) - 2)} Q${f(X(0.045))} ${f(yU(0.045) + 1)} ${f(X(0.07))} ${f(yU(0.06) - 3)}`, 1.4, 0.7);
+    } else if (a.maul === 'wels') {
+      strich(`M${f(tip[0])} ${f(tip[1] + 1)} Q${f(X(0.06))} ${f(tip[1] + H * 0.16)} ${f(X(0.12))} ${f(tip[1] + H * 0.1)}`, 1.7);
+    } else {
+      strich(`M${f(tip[0])} ${f(tip[1] + 1)} Q${f(X(0.025))} ${f(tip[1] + 3)} ${f(X(0.05))} ${f(tip[1] + 3.5)}`, 1.3, 0.6);
+    }
+    if (a.barteln) {
+      const bart = grau ? '#2a3448' : '#5a4428', bt = a.barteln;
+      if (bt === 'karpfen') teile.push(kurve(tip[0] + 1, tip[1] + 3, tip[0] - 1, tip[1] + 8, tip[0] + 2, tip[1] + 11, bart, 1.5) + kurve(X(0.045), tip[1] + 4, X(0.048), tip[1] + 10, X(0.065), tip[1] + 12, bart, 1.7));
+      if (bt === 'ecke') teile.push(kurve(X(0.05), tip[1] + 3.5, X(0.052), tip[1] + 7, X(0.07), tip[1] + 8, bart, 1.2));
+      if (bt === 'kinn') { const x = X(0.05), y = yU(0.05) - 1; teile.push(kurve(x, y, x - 1, y + 6, x + 2, y + 9, bart, 1.4)); }
+      if (bt === 'barbe') teile.push(kurve(X(0.02), yU(0.02) - 1, X(0.015), yU(0.02) + 6, X(0.03), yU(0.02) + 9, bart, 1.4) + kurve(X(0.065), yU(0.06) - 2, X(0.065), yU(0.06) + 5, X(0.08), yU(0.06) + 8, bart, 1.4));
+      if (bt === 'wels') {
+        teile.push(kurve(X(0.03), tip[1] - 1, X(-0.08), tip[1] - 14, X(-0.04), tip[1] - 40, bart, 2.2));
+        for (const dx of [0.03, 0.06]) teile.push(kurve(X(dx), yU(dx) - 1, X(dx) - 2, yU(dx) + 7, X(dx) + 3, yU(dx) + 11, bart, 1.3));
+      }
+      if (bt === 'stoer') for (const dx of [0.07, 0.085, 0.1, 0.115]) teile.push(kurve(X(dx), yU(dx) - 1, X(dx) - 1, yU(dx) + 4, X(dx) + 0.5, yU(dx) + 7, bart, 1.2));
+    }
+
+    // ---- Auge mit Tiefe ----
+    if (!grau) {
+      const e = Object.assign({ u: a.kopfEnde * 0.45, y: -0.22, r: Math.min(7.5, Math.max(4.2, H * 0.16)) }, a.auge || {});
+      const auge = (ex, ey, er) => {
+        teile.push(`<circle cx="${f(ex)}" cy="${f(ey + 0.6)}" r="${f(er * 1.45)}" fill="#000" opacity="0.3" filter="url(#${id}w2)"/>`);
+        teile.push(`<circle cx="${f(ex)}" cy="${f(ey)}" r="${f(er)}" fill="url(#${id}i)"/>`);
+        teile.push(`<circle cx="${f(ex)}" cy="${f(ey)}" r="${f(er)}" fill="none" stroke="#1a1208" stroke-width="0.9" opacity="0.7"/>`);
+        teile.push(`<circle cx="${f(ex + er * 0.06)}" cy="${f(ey + er * 0.04)}" r="${f(er * 0.54)}" fill="#050505"/>`);
+        teile.push(`<ellipse cx="${f(ex - er * 0.3)}" cy="${f(ey - er * 0.34)}" rx="${f(er * 0.24)}" ry="${f(er * 0.16)}" fill="#fff" opacity="0.95"/>`);
+        if (!klein) teile.push(`<path d="M${f(ex + er * 0.2)} ${f(ey + er * 0.62)} A${f(er * 0.7)} ${f(er * 0.7)} 0 0 0 ${f(ex + er * 0.68)} ${f(ey + er * 0.1)}" stroke="#fff" stroke-width="0.7" opacity="0.45" fill="none"/>`);
+      };
+      defs.push(`<radialGradient id="${id}i" cx="0.5" cy="0.5" r="0.5"><stop offset="0.5" stop-color="${ton(a.iris, 1.1)}"/><stop offset="0.85" stop-color="${a.iris}"/><stop offset="1" stop-color="${ton(a.iris, 0.45)}"/></radialGradient>`);
+      auge(X(e.u), cy + e.y * H, e.r);
+      if (a.zweiAugen) auge(X(e.u + 0.065), cy + (e.y - 0.22) * H, e.r * 0.95);
+    }
+
+    // ---- Lage: gerade oder springend (entlang einer gebogenen Mittellinie, zum Schwanz hin stärker) ----
+    const xm = (xs + xp) / 2, winkel = springt ? 26 * Math.PI / 180 : 0, co = Math.cos(winkel), si = Math.sin(winkel);
+    const krumm = (s) => (springt ? 1 / 330 + (s > 0 ? 0.0105 * (s / 200) ** 1.6 : 0) : 0);
+    const VON = -260, BIS = 300, linieS = [];
+    { let x = 0, y = 0, th = 0; const vorw = [], rueck = [];
+      for (let s = 0; s <= BIS; s++) { vorw.push([x, y, th]); x += Math.cos(th); y += Math.sin(th); th += krumm(s); }
+      x = 0; y = 0; th = 0;
+      for (let s = 0; s >= VON; s--) { rueck.push([x, y, th]); th -= krumm(s); x -= Math.cos(th); y -= Math.sin(th); }
+      for (let i = rueck.length - 1; i > 0; i--) linieS.push(rueck[i]);
+      linieS.push(...vorw); }
+    const grenzen = [Infinity, Infinity, -Infinity, -Infinity];
+    const biege = (x, y) => {
+      const s = Math.max(VON, Math.min(BIS, x - xm)), d = y - cy;
+      const [sx, sy, th] = linieS[Math.round(s) - VON];
+      const rest = (x - xm) - s;
+      const bx = sx + Math.cos(th) * rest - Math.sin(th) * d, by = sy + Math.sin(th) * rest + Math.cos(th) * d;
+      const nx = 190 + bx * co - by * si, ny = 110 + bx * si + by * co;
+      if (Math.abs(d) < 95 && x > xs - 60 && x < xp + 90) { grenzen[0] = Math.min(grenzen[0], nx); grenzen[1] = Math.min(grenzen[1], ny); grenzen[2] = Math.max(grenzen[2], nx); grenzen[3] = Math.max(grenzen[3], ny); }
+      return [nx, ny];
+    };
+    const pfad = (d) => {
+      const t = d.match(/[A-Za-z]|-?\d*\.?\d+(?:e-?\d+)?/g);
+      let out = '', cmd = '', zahlen = [];
+      const fertig = () => {
+        if (!cmd) return;
+        if ('MLCQST'.includes(cmd)) for (let i = 0; i + 1 < zahlen.length; i += 2) { const [x, y] = biege(+zahlen[i], +zahlen[i + 1]); zahlen[i] = f(x); zahlen[i + 1] = f(y); }
+        else if (cmd === 'A') for (let i = 0; i + 6 < zahlen.length; i += 7) { const [x, y] = biege(+zahlen[i + 5], +zahlen[i + 6]); zahlen[i + 5] = f(x); zahlen[i + 6] = f(y); }
+        out += cmd + zahlen.join(' ') + ' ';
+      };
+      for (const z of t) { if (/[A-Za-z]/.test(z)) { fertig(); cmd = z; zahlen = []; } else zahlen.push(z); }
+      fertig();
+      return out.trim();
+    };
+    const inhalt = teile.join('').replace(/ d="([^"]*)"/g, (_, d) => ` d="${pfad(d)}"`)
+      .replace(/<(circle|ellipse)([^>]*?) cx="([^"]+)" cy="([^"]+)"/g, (_, tag, rest, x, y) => { const [nx, ny] = biege(+x, +y); return `<${tag}${rest} cx="${f(nx)}" cy="${f(ny)}"`; });
+    const box = `${f(grenzen[0] - 6)} ${f(grenzen[1] - 6)} ${f(grenzen[2] - grenzen[0] + 12)} ${f(grenzen[3] - grenzen[1] + 12)}`;
+    return `<svg viewBox="${box}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(art)}"><defs>${defs.join('')}</defs>${inhalt}</svg>`;
   }
 
   // ================== Ansichten ==================
@@ -419,7 +691,7 @@
     const tag = login && D.spieler[login] ? 'a' : 'div';
     const href = tag === 'a' ? ` href="${spielerLink(login)}"` : '';
     return `<${tag} class="zeile${trophaee ? ' trophaee' : ''}"${href}><span class="platz">${p}</span>${login ? ava(login) : ''}`
-      + `${bildArt ? `<span class="fischklein">${fischSvg(bildArt)}</span>` : ''}`
+      + `${bildArt ? `<span class="fischklein">${fischSvg(bildArt, false, { klein: true })}</span>` : ''}`
       + `<span class="wer">${esc(login ? name(login) : '')}${unter ? `<small>${unter}</small>` : ''}</span><span class="wert">${rechts}</span></${tag}>`;
   }
 
@@ -459,7 +731,7 @@
       const r = (ARTREKORD[ort] || {})[f.art];
       return `<div class="fisch${r ? '' : ' fehlt'}${r && r.trophaee ? ' trophaee' : ''}">
         ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${r && r.trophaee ? '<span class="pokal">🏆 TROPHÄE</span>' : ''}
-        ${fischSvg(f.art, !r)}<div class="art">${esc(f.art)}</div>
+        ${fischSvg(f.art, !r, { springt: !!(r && r.trophaee) })}<div class="art">${esc(f.art)}</div>
         <div class="kg">${r ? gewicht(r.kg) : 'noch nicht gefangen'}</div>
         <div class="info">${r ? `von <a href="${spielerLink(r.login)}">${esc(name(r.login))}</a>` : `bis ${gewicht(f.max)}`}</div></div>`;
     }).join('');
@@ -499,7 +771,7 @@
         const r = rek[f.art];
         return `<div class="fisch${r ? '' : ' fehlt'}${r && r.trophaee ? ' trophaee' : ''}">
           ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${r && r.trophaee ? '<span class="pokal">🏆 TROPHÄE</span>' : ''}
-          ${fischSvg(f.art, !r)}<div class="art">${esc(f.art)}</div>
+          ${fischSvg(f.art, !r, { springt: !!(r && r.trophaee) })}<div class="art">${esc(f.art)}</div>
           <div class="kg">${r ? gewicht(r.kg) : 'noch nicht gefangen'}</div>
           <div class="info">${r ? `${zahl(r.anzahl)}× gefangen${r.datum ? ' · ' + datum(r.datum) : ''}` : `bis ${gewicht(f.max)}`}</div></div>`;
       }).join('');
@@ -527,7 +799,7 @@
 
     const gewaesser = D.gewaesser.map((g, i) => {
       const kosten = g.reisekosten ? `${zahl(g.reisekosten)} Silber` : (i === 0 ? 'Startgewässer' : '');
-      const fische = g.fische.map((f) => `<span class="gw-fisch ${f.seltenheit}" title="bis ${gewicht(f.max)}">${fischSvg(f.art)}${esc(f.art)}${f.seltenheit === 'selten' ? ' ✨' : f.seltenheit === 'sehrselten' ? ' 💎' : ''}</span>`).join('');
+      const fische = g.fische.map((f) => `<span class="gw-fisch ${f.seltenheit}" title="bis ${gewicht(f.max)}">${fischSvg(f.art, false, { klein: true })}${esc(f.art)}${f.seltenheit === 'selten' ? ' ✨' : f.seltenheit === 'sehrselten' ? ' 💎' : ''}</span>`).join('');
       return `<div class="gw-zeile"><div class="gw-name"><b>${i + 1}. ${esc(g.name)}</b><span>ab Level ${g.level}${kosten ? ' · ' + kosten : ''} · ${zahl(xpFuer(g.level))} XP</span></div><div class="gw-fische">${fische}</div></div>`;
     }).join('');
 
