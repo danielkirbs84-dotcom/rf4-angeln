@@ -151,7 +151,14 @@
   table.ff-zonen { width: 100%; border-collapse: collapse; font-size: 14px; }
   table.ff-zonen th { text-align: left; color: var(--leise); font-weight: 600; padding: 6px 8px; font-size: 13px; }
   table.ff-zonen td { padding: 8px; border-top: 1px solid var(--linie); vertical-align: top; }
-  table.ff-zonen td:nth-child(2) { white-space: nowrap; font-weight: 700; color: #ffe08a; }
+  table.ff-zonen td:nth-child(3) { white-space: nowrap; font-weight: 700; color: #ffe08a; }
+  .ff-bereich { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+  .ff-bereich table { flex: 1; min-width: 300px; }
+  .ff-raster { display: grid; grid-template-columns: 18px repeat(10, 24px); grid-auto-rows: 24px; gap: 2px; flex: none; }
+  .ff-ach { color: var(--leise); font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .ff-feld { background: var(--panel2); border-radius: 4px; }
+  .ff-feld.an { background: var(--akzent); color: #1a1300; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: default; }
+  .ff-nr { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--akzent); color: #1a1300; font-size: 12px; font-weight: 800; align-items: center; justify-content: center; }
   .ff-hinweis { color: var(--leise); font-size: 13px; line-height: 1.5; }
   .meldung { background: var(--panel); border: 1px solid var(--linie); border-radius: 16px; padding: 24px; text-align: center; color: var(--leise); }
   footer { color: var(--leise); font-size: 13px; text-align: center; margin-top: 40px; }
@@ -1271,16 +1278,55 @@ const FF_KARTEN=[
   const NACHTAKTIV = ['Aal', 'Quappe', 'Wels', 'Flachkopfwels', 'Amurwels', 'Getüpfelter Gabelwels', 'Gemeiner Kalmar', 'Sichling'];
 
   function ansichtFinder() {
-    const arten = FF_FISCHE.map((f) => `<option>${esc(f[0])}</option>`).join('');
+    const gws = FF_GW.map((g) => `<option>${esc(g)}</option>`).join('');
     return `<div class="karte"><h2>🔎 Fisch-Finder</h2>
-      <div class="unter">Fischart und Bedingungen wählen – darunter steht, wo, wie tief, mit welchem Haken und welchem Köder es sich lohnt.</div>
+      <div class="unter">Gewässer, Fischart und Bedingungen wählen – darunter steht, wo, wie tief, mit welchem Haken und welchem Köder es sich lohnt.</div>
       <div class="ff-form">
-        <div><label for="ff-fisch">Fischart</label><select id="ff-fisch"><option value="">– bitte wählen –</option>${arten}</select></div>
+        <div><label for="ff-gewaesser">Gewässer</label><select id="ff-gewaesser"><option value="">🌍 alle Gewässer</option>${gws}</select></div>
+        <div><label for="ff-fisch">Fischart</label><select id="ff-fisch">${fischOptionen('', '')}</select></div>
         <div><label for="ff-wasser">Wassertemperatur</label><select id="ff-wasser"><option value="kalt">❄️ kalt</option><option value="normal" selected>🌡️ normal</option><option value="warm">🔥 warm</option></select></div>
         <div><label for="ff-wetter">Wetter</label><select id="ff-wetter"><option value="sonnig">☀️ sonnig</option><option value="wolkig" selected>☁️ wolkig</option><option value="regen">🌧️ Regen</option><option value="gewitter">⛈️ Gewitter</option></select></div>
         <div><label for="ff-luft">Lufttemperatur (°C)</label><input id="ff-luft" type="number" step="1" min="-30" max="45" placeholder="z. B. 18"></div>
       </div></div>
       <div id="ff-ergebnis"></div>`;
+  }
+
+  function fischOptionen(gw, gewaehlt) {
+    const nr = FF_GW.indexOf(gw);
+    const liste = FF_FISCHE.filter((f) => nr < 0 || f[7].includes(nr));
+    return `<option value="">– bitte wählen (${liste.length} Arten) –</option>`
+      + liste.map((f) => `<option${f[0] === gewaehlt ? ' selected' : ''}>${esc(f[0])}</option>`).join('');
+  }
+
+  // "G3–H4, A7 und C5" -> Liste der Felder [Spalte 0–9, Zeile 0–9]
+  function planFelder(text) {
+    const felder = [];
+    const re = /([A-J])\s*(\d{1,2})(?:\s*[–-]\s*([A-J])\s*(\d{1,2}))?/g;
+    let m;
+    while ((m = re.exec(text))) {
+      const c1 = m[1].charCodeAt(0) - 65, r1 = +m[2] - 1;
+      const c2 = m[3] ? m[3].charCodeAt(0) - 65 : c1, r2 = m[4] ? +m[4] - 1 : r1;
+      for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++)
+        for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++)
+          if (c < 10 && r >= 0 && r < 10) felder.push([c, r]);
+    }
+    return felder;
+  }
+
+  // Schlichtes Raster A–J × 1–10, die Felder der Zonen sind markiert und nummeriert.
+  function rasterHtml(zonen) {
+    const belegt = {};
+    zonen.forEach((z, i) => planFelder(z[2]).forEach(([c, r]) => { (belegt[c + ',' + r] = belegt[c + ',' + r] || []).push(i + 1); }));
+    let h = '<div class="ff-raster"><span></span>';
+    for (let c = 0; c < 10; c++) h += `<span class="ff-ach">${String.fromCharCode(65 + c)}</span>`;
+    for (let r = 0; r < 10; r++) {
+      h += `<span class="ff-ach">${r + 1}</span>`;
+      for (let c = 0; c < 10; c++) {
+        const n = belegt[c + ',' + r];
+        h += n ? `<span class="ff-feld an" title="${String.fromCharCode(65 + c)}${r + 1}: Zone ${n.join(', ')}">${n[0]}</span>` : '<span class="ff-feld"></span>';
+      }
+    }
+    return h + '</div>';
   }
 
   // "Grund, 2–6 m" -> [2, 6]; "ab 70 m" -> [70, null]; nichts gefunden -> null
@@ -1387,7 +1433,8 @@ const FF_KARTEN=[
     let bild = '';
     try { bild = fischSvg(art, false, {}); } catch (e) { bild = ''; }
 
-    const gewaesser = fisch[7].map((i) => FF_GW[i]);
+    const gwWahl = el('ff-gewaesser').value;
+    const gewaesser = fisch[7].map((i) => FF_GW[i]).filter((g) => !gwWahl || g === gwWahl);
     const bloecke = gewaesser.map((gw) => {
       const zonen = FF_KARTEN.filter((k) => k[0] === gw);
       let zeilen = '', notiz = '';
@@ -1400,7 +1447,7 @@ const FF_KARTEN=[
             : '<div class="ff-hinweis">Keine Zone passt eindeutig. Richte dich nach Tiefe und Untergrund oben.</div>';
         }
         if (treffer.length) {
-          zeilen = `<table class="ff-zonen"><tr><th>Zone</th><th>Planquadrat</th><th>Tiefe</th><th>Untergrund</th></tr>${treffer.map((z) => `<tr><td>${esc(z[1])}</td><td>${esc(z[2])}</td><td>${esc(z[3] === '?' ? '–' : z[3])}</td><td>${esc(z[4])}</td></tr>`).join('')}</table>`;
+          zeilen = `<div class="ff-bereich">${rasterHtml(treffer)}<table class="ff-zonen"><tr><th>Nr.</th><th>Zone</th><th>Planquadrat</th><th>Tiefe</th><th>Untergrund</th></tr>${treffer.map((z, i) => `<tr><td><span class="ff-nr">${i + 1}</span></td><td>${esc(z[1])}</td><td>${esc(z[2])}</td><td>${esc(z[3] === '?' ? '–' : z[3])}</td><td>${esc(z[4])}</td></tr>`).join('')}</table></div>`;
         }
       }
       return `<div class="karte ff-gw"><h3>🌊 ${esc(gw)}</h3>${notiz}${zeilen}</div>`;
@@ -1423,7 +1470,10 @@ const FF_KARTEN=[
   }
 
   el('inhalt').addEventListener('input', (e) => { if (e.target.id && e.target.id.startsWith('ff-')) finderRechnen(); });
-  el('inhalt').addEventListener('change', (e) => { if (e.target.id && e.target.id.startsWith('ff-')) finderRechnen(); });
+  el('inhalt').addEventListener('change', (e) => {
+    if (e.target.id === 'ff-gewaesser') el('ff-fisch').innerHTML = fischOptionen(e.target.value, el('ff-fisch').value);
+    if (e.target.id && e.target.id.startsWith('ff-')) finderRechnen();
+  });
 
   // ================== Navigation ==================
   function gehe(params) {
