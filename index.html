@@ -146,19 +146,6 @@
   .ff-lage div { background: var(--panel); border: 1px solid var(--linie); border-radius: 14px; padding: 12px 14px; line-height: 1.5; font-size: 15px; }
   .ff-lage b { display: block; font-size: 13px; color: var(--akzent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
   .ff-sterne { font-size: 18px; letter-spacing: 2px; }
-  .ff-gw { margin-bottom: 14px; }
-  .ff-gw h3 { font-size: 18px !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text) !important; }
-  table.ff-zonen { width: 100%; border-collapse: collapse; font-size: 14px; }
-  table.ff-zonen th { text-align: left; color: var(--leise); font-weight: 600; padding: 6px 8px; font-size: 13px; }
-  table.ff-zonen td { padding: 8px; border-top: 1px solid var(--linie); vertical-align: top; }
-  table.ff-zonen td:nth-child(3) { white-space: nowrap; font-weight: 700; color: #ffe08a; }
-  .ff-bereich { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
-  .ff-bereich table { flex: 1; min-width: 300px; }
-  .ff-raster { display: grid; grid-template-columns: 18px repeat(10, 24px); grid-auto-rows: 24px; gap: 2px; flex: none; }
-  .ff-ach { color: var(--leise); font-size: 11px; display: flex; align-items: center; justify-content: center; }
-  .ff-feld { background: var(--panel2); border-radius: 4px; }
-  .ff-feld.an { background: var(--akzent); color: #1a1300; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: default; }
-  .ff-nr { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--akzent); color: #1a1300; font-size: 12px; font-weight: 800; align-items: center; justify-content: center; }
   .ff-hinweis { color: var(--leise); font-size: 13px; line-height: 1.5; }
   .meldung { background: var(--panel); border: 1px solid var(--linie); border-radius: 16px; padding: 24px; text-align: center; color: var(--leise); }
   footer { color: var(--leise); font-size: 13px; text-align: center; margin-top: 40px; }
@@ -939,7 +926,6 @@
   // ================== Fisch-Finder ==================
   // Daten aus dem RF4-Leitfaden (Forum-Fischbeschreibungen, ergänzt um Naturwerte) und den Gewässerkarten.
   // FF_FISCHE: [Art, Haken, Tiefe, Untergrund, Nahrung, Methode laut Forum, Rekord-Köder, [Gewässer-Nummern]]
-  // FF_KARTEN: [Gewässer, Zone, Planquadrat, Tiefe, Untergrund, passt zu]
   const FF_GW=["Achtuba","Alte Festung","Bernstein-See","Bärensee","Elk Lake","Europäisches Nordmeer","Fluss Belaja","Fluss Jama","Fluss Sura","Kuori","Kupfersee","Ladoga-Archipel","Ladogasee","Moskito-See","Siwerskyj Donez","Untere Tunguska","Windenbach","Wolchow"];
 const FF_FISCHE=[
 ["Aal","8–4 (Schätzung)","Grund, 1–10 m","Schlamm, Verstecke, Hindernisse","Krebse, Wirbellose, Fisch; nachts aktiv","","Fischfetzen",[1]],
@@ -1159,131 +1145,15 @@ const FF_FISCHE=[
 ["Zope","16–12","2–6 m","Sand, Schlamm","Insektenlarven, Würmer, Kleinkrebse","","Seealgen",[12,17]],
 ["Zwergmaräne","22–18","Mittelwasser, 3–15 m","Freiwasser","Zooplankton","","Eintagsfliege",[12]]
 ];
-const FF_KARTEN=[
-["Moskito-See","Zufluss im Nordwesten","C3","1–2 m","Pflanzlich","Karausche, Schläfergrundel"],
-["Moskito-See","Westbucht","B5–C5","ca. 1 m","Pflanzlich","Karausche, Schläfergrundel"],
-["Moskito-See","Westarm, Mitte","C4–D5","2–4 m","Schlammig","Schlammpeitzger, Güster"],
-["Moskito-See","Nordufer","D4–E4","2–2,5 m","Pflanzlich, kleine Muschelbank E4","Karausche, Güster"],
-["Moskito-See","Mittelteil","E4–F4","2–4 m","Lehmig, Muschelbänke F4","Güster, Kaulbarsch"],
-["Moskito-See","Schlammloch Ost","G4–H5","bis 6 m","Schlammig","Schlammpeitzger, Güster (tief)"],
-["Moskito-See","Ostufer","H4–H5","ca. 3 m","Pflanzlich","Karausche, Aland"],
-["Moskito-See","Südarm","G7–H9","1–1,5 m","Schlammig","Schlammpeitzger, Karausche"],
-["Elk Lake","Krautstreifen Nordost","G3–H4","ca. 1,4 m","Pflanzlich","Alligatorhecht, Blauer Sonnenbarsch, Schwarzer und Weißer Crappie, Warmouth"],
-["Elk Lake","Becken Nordost","G4–H5","2,2–4,5 m","Lehmig","Rotohr-Sonnenbarsch, Schwarzbarsch, Forellenbarsch"],
-["Elk Lake","Tiefe Rinne Mitte","F5–G6","bis 4,5 m","Lehmig","Rotohr-Sonnenbarsch, Schwarzbarsch, Walleye"],
-["Elk Lake","Flachzone Mitte","E5–E7","0,7–2,2 m","Lehmig","Weißbarsch, Süßwassertrommler"],
-["Elk Lake","Westteil","B6–C6","2–3,9 m","Lehmig","Schwarzbarsch, Forellenbarsch"],
-["Elk Lake","Flache Westspitze","A7, C5","0,5–0,7 m","Lehmig","Blauer Sonnenbarsch"],
-["Windenbach","Am Steg (Süden)","B6–C7","ca. 1 m","Kiesig","Gründling, Hasel, Nase"],
-["Windenbach","Bei der Brücke","C5–C6","ca. 1,5 m","Kiesig, Kraut C6","Gründling, Hasel, Döbel"],
-["Windenbach","Kiesbänke Mitte","D4–E5","ca. 1,5 m","Kiesig","Gründling, Hasel, Zobel"],
-["Windenbach","Altarm im Bogen","D3–E4","ca. 2 m","Pflanzlich, Schlamm D4","Güster, Laube"],
-["Windenbach","Kiesbank Nord","E3–F3","ca. 1,5 m","Kiesig","Gründling, Hasel, Nase"],
-["Windenbach","Tiefe Stelle","E4–F5","bis 3,5 m","Lehmig, Muschelbank","Steinschill, Zobel (große), Don-Kaulbarsch"],
-["Windenbach","Kiesbank Nordost","F2–G2","flach","Kiesig","Hasel, Gründling"],
-["Windenbach","Ostbogen","G2–H5","flach","Lehmig, Schlamm H2","Döbel, Güster"],
-["Windenbach","Südostlauf","G6–G7","ca. 1,5 m","Lehmig, sonst Sand","Steinschill, Gründling"],
-["Alte Festung","Nordrinne West","B2–D2","?","Schlammig","Brachse, Aal"],
-["Alte Festung","Westbucht","A3–B3","?","Pflanzlich","Brachse (Übergang zu Schlamm), Flussbarsch"],
-["Alte Festung","Westarm","B3–C5","?","Schlammig","Brachse, Aal"],
-["Alte Festung","Innenufer West","C4–D5","?","Pflanzlich","Flussbarsch, Brachse"],
-["Alte Festung","Bei der Westbrücke","C6–D6","?","Pflanzlich und Schlamm","Brachse, Aal"],
-["Alte Festung","Nordkanal","E3–F3","?","Schlammig","Brachse, Aal"],
-["Alte Festung","Ostarm","G3–H5","?","Schlammig, Kraut G4","Brachse, Aal, Flussbarsch"],
-["Alte Festung","Südarm","D7–F8","?","Schlammig","Brachse, Aal"],
-["Alte Festung","Südbucht","F8–H9","?","Schlammig","Brachse, Aal"],
-["Fluss Belaja","Einlauf Nord","D1–E1","ca. 3 m","Kiesig","Döbel, Kleine Bodenrenke"],
-["Fluss Belaja","Sandbank West","F2–F7","1–2 m","Sand und Kies","Äsche, Döbel"],
-["Fluss Belaja","Schlammstreifen","E7–F5 (Westrand)","ca. 1–2 m","Schlammig","– (keiner der drei Fische mag Schlamm)"],
-["Fluss Belaja","Sandband Ost","G2–H3","ca. 3 m","Sand und Kies","Kleine Bodenrenke, Döbel"],
-["Fluss Belaja","Seitenarm hinter der Insel","G5–G7","ca. 1,5 m","Kiesig, Einzelsteine G4 und G7","Äsche, Döbel"],
-["Fluss Belaja","Steinkante Außenufer","H4–H6","bis 4,5 m","Steinig","Döbel (große), Kleine Bodenrenke"],
-["Fluss Belaja","Unterlauf","F8, C9","3–4 m","Kiesig","Kleine Bodenrenke"],
-["Kuori","Flachufer West","A5–B6","ca. 1,5 m","Pflanzlich, Sand B4–B5","Sumpfelritze, Regenbogenforelle"],
-["Kuori","Krautfeld Südwest","B6–C7","2–3 m","Pflanzlich","Sumpfelritze, Bachsaibling"],
-["Kuori","Schlammrinne West","C5–C7","9–13 m","Schlammig","Quappe"],
-["Kuori","Steinplatten","D5","ca. 4 m","Steinplatten","Seesaibling Kuorsky, Sewan-Forelle"],
-["Kuori","Sandbänke Nord","C4–E4","flach","Sandig","Kaulbarsch, Kuori Felchen"],
-["Kuori","Mitte Süd","E6–E7","3–4 m","Sandig, Kies E7","Kaulbarsch, Kuori Felchen, Bachsaibling"],
-["Kuori","Steinplatten und Schlamm Mitte","F5–F6","ca. 7 m","Steinplatten, Schlamm F6","Seeforelle, Quappe"],
-["Kuori","Nordostbucht","F4–G4, H4","2–2,5 m","Pflanzlich","Sumpfelritze, Regenbogenforelle"],
-["Kuori","Kiesfeld Nordost","G4–H5","2–10 m","Kiesig","Seesaibling, Seeforelle, Kuori Felchen"],
-["Kuori","Ostbecken","G6–G7","4,5–15 m","Kies H7, Steinfleck G7","Seesaibling, Seeforelle, Quappe"],
-["Kuori","Ostufer","H5–I6","ca. 2 m","Sandig, kleine Kiesflecken","Kaulbarsch, Bachsaibling"],
-["Bärensee","Nordarm, Rinnen","E2–H3","ca. 3,5 m","Schlammig, Muschelbänke E2–F3","Goldschleie, Schwarzer Amur"],
-["Bärensee","Nordarm, Ufer","H1–H3, F3–G3","ca. 1 m","Pflanzlich","Goldschleie, Weißer Amur"],
-["Bärensee","Engstelle","D3–E3","ca. 2,5 m","Schlammig","Goldschleie, Schwarzer Amur"],
-["Bärensee","Muschelband West","C3–C4","2–3 m","Muschelbank","Schwarzer Amur, Barbe"],
-["Bärensee","Westbecken","C4–D6","bis 4,5 m","Schlammig, Muschelbänke D5–D6","Schwarzer Amur, Goldschleie"],
-["Bärensee","Westufer","B5–C6","ca. 1 m","Pflanzlich","Weißer Amur, Goldschleie"],
-["Bärensee","Innenbogen","E4–E6","1–2 m","Pflanzlich","Weißer Amur"],
-["Bärensee","Flachbucht Ost","G6–G7","ca. 0,5 m","Pflanzlich","Weißer Amur"],
-["Bärensee","Südrinne","F7–F8","2–3,5 m","Schlammig, Muschelbänke E6–E7","Schwarzer Amur, Goldschleie"],
-["Bärensee","Südufer","D8–D9, F9","ca. 1 m","Pflanzlich","Weißer Amur, Goldschleie"],
-["Wolchow","Nordbucht","E1–E3","ca. 2 m","Schlammig D3–E3, Kies E3","Güster, Zope"],
-["Wolchow","Tiefe Nord","F1–F2","ca. 7,5 m","Schlammig","Zope, Güster"],
-["Wolchow","Sand-Kies-Streifen Nordost","F2–G3","2–8 m","Sand und Kies","Kaulbarsch, Zährte"],
-["Wolchow","Loch zwischen den Inseln","F3–F4","ca. 8 m","Schlammig","Zope, Ladoga Lachs"],
-["Wolchow","Westufer","B3–C5","ca. 1,5 m","Schlammig, Kies C4","Güster, Laube"],
-["Wolchow","West, Mitte","B5–C6","2,5–6,5 m","Sand und Kies","Kaulbarsch, Zährte"],
-["Wolchow","Westbecken","B7–D8","ca. 6,5 m","Schlamm B7–C8, Muschelbänke C7–D7, Sand-Kies und Kies D7–D8","Zährte, Ladoga Lachs, Zope"],
-["Wolchow","Brücke zur Lagerinsel","E5","ca. 2,5 m","Sand und Kies, Schlamm","Kaulbarsch, Güster"],
-["Wolchow","Ostseite am Steg","G4–H6","1,5–3 m","Muschelband, Kies H4–H5, Sand-Kies G5–G6","Ladoga Lachs, Kaulbarsch, Zährte"],
-["Wolchow","Südost","G7–H8","bis 8 m","Sand und Kies, Schlamm H8","Zährte, Ladoga Lachs"],
-["Wolchow","Südbogen um die Festung","E8–G8","1,5–3 m","Schlammig, Muschelbänke","Güster, Zope"],
-["Wolchow","Tiefe Süd","F9","ca. 10 m","Schlammig","Zope, Güster"],
-["Siwerskyj Donez","Oberlauf West","A1–B3","3 m, Kolk 7,3 m bei B3","Sand-und-Kies-Band A2–B3, Muschelfleck","Don-Kaulbarsch, Schwarzmeer-Kutum, Schwarzmeer-Beluga (Kolk)"],
-["Siwerskyj Donez","Kurve bei C2","C2–C3","ca. 4 m","Sand und Kies","Don-Kaulbarsch, Döbel, Sichling"],
-["Siwerskyj Donez","Am Dorf","D1–E2","3–6 m","Sand-und-Kies-Bänder, Kies E1, Muschelbank","Hasel, Nase, Schwarzmeerforelle"],
-["Siwerskyj Donez","Kurve Ost am Dorf","F2–F3","4–6 m","Kies F2 und F3","Hasel, Nase, Schwarzmeerforelle"],
-["Siwerskyj Donez","Mittellauf","F4","ca. 4 m","Lehmig","Rapfen, Sichling, Donauhering"],
-["Siwerskyj Donez","Kurve Nordost","G3–H4","ca. 4,5 m","Sand-und-Kies-Bänder, Muschelfleck G3","Schwarzmeer-Kutum, Don-Kaulbarsch, Döbel"],
-["Siwerskyj Donez","Kies Ost","H5","3–4 m","Kiesig","Hasel, Nase, Ukrainisches Bachneunauge"],
-["Siwerskyj Donez","Am Lager","H6","ca. 2,5 m","Sand und Kies","Döbel, Schwarzmeer-Seelaube, Tyulka-Sardine"],
-["Siwerskyj Donez","Unterlauf","H7–I7","ca. 6,5 m","Lehmig","Schwarzmeer-Beluga, Sichling"],
-["Siwerskyj Donez","Altarm","E5–H6","1–4 m","Schlammig","Rotfeder, Kürbiskernbarsch, Sibirische Plötze"],
-["Fluss Sura","Westarm","B2–B5","ca. 2 m","Lehmig","Rapfen, Marmorkarpfen"],
-["Fluss Sura","Westkurve","A6–B7","bis 4,5 m","Sand und Kies B7","Steinschill, Zander"],
-["Fluss Sura","Altarm am Lager","C6–D8","ca. 1,5 m","Pflanzlich am Rand, Schlamm D8","Rotfeder"],
-["Fluss Sura","Südkurve","C8–D9","3–7 m","Lehmig","Zander, Silberkarpfen, Marmorkarpfen"],
-["Fluss Sura","Am Dorf","E8–F8","ca. 1,5 m","Lehmig","Rapfen"],
-["Fluss Sura","Loch Südost","G8","ca. 7,5 m","Sand und Kies, Schlamm im Loch","Zander, Steinschill"],
-["Fluss Sura","Ostkurve","G6–G7","1,5–3,5 m","Lehmig","Silberkarpfen, Marmorkarpfen, Rapfen"],
-["Fluss Sura","Nordbogen","F3–H3","3–8 m","Muschelbank F3","Zander (Loch H3), Steinschill"],
-["Fluss Sura","Abfluss Ost","I5–I7","ca. 3 m","Lehmig","Silberkarpfen, Marmorkarpfen"],
-["Bernstein-See","Platz 1, Nordbucht","D2–E3","ca. 2 m","Pflanzlich, Schlamm D3 und E3","Brachse, Schuppenkarpfen"],
-["Bernstein-See","Platz 2, Nordufer","F2–G3","2–5 m","Schlamm F3, Sand und Kies F3–G3","Brachse, Zeilkarpfen"],
-["Bernstein-See","Westbecken","B4–C5","1–3 m","Kraut am Rand, Schlamm C5, Sand und Kies C4","Lederkarpfen, Brachse"],
-["Bernstein-See","Sandbank Mitte West","E4–E5","ca. 1 m","Sandig","Spiegelkarpfen, Schuppenkarpfen"],
-["Bernstein-See","Tiefe Mitte","F4–F5","ca. 5 m","Schlammig","Brachse, Spiegelkarpfen"],
-["Bernstein-See","Nordostbecken","G4–I5","2–4 m","Schlamm, Kraut H3–H4, Muschelbänke","Lederkarpfen, Zeilkarpfen"],
-["Bernstein-See","Platz 6, Südwestbucht","B6–C8","1,5–3 m","Schlammig, Kraut C6","Brachse, Lederkarpfen"],
-["Bernstein-See","Platz 5, Südufer","D8–E8","ca. 1 m","Pflanzlich","Schuppenkarpfen, Zeilkarpfen"],
-["Bernstein-See","Mitte Süd","E6–E7","ca. 4 m","Sand und Kies E6, Schlamm","Spiegelkarpfen, Brachse"],
-["Bernstein-See","Platz 4, Südmitte","F7–F8","bis 5 m","Sandig F8, Schlamm","Spiegelkarpfen, Brachse"],
-["Bernstein-See","Sandfeld Ost","G6–G7","2–5 m","Sandig, Sand und Kies, Kraut G6","Schuppenkarpfen, Spiegelkarpfen"],
-["Bernstein-See","Platz 3, Ostbecken","H6–I7","ca. 4,5 m","Schlamm, Sand und Kies H6 und H7","Lederkarpfen, Zeilkarpfen, Brachse"],
-["Ladogasee","Bucht am Dorf","D2–E3","ca. 1,5 m","Steinig","Rotauge, Sumpfelritze, Dreistachliger Stichling"],
-["Ladogasee","Westzulauf","A3–B4","ca. 1 m","Steinig","Rotauge, Giebel, Stichling"],
-["Ladogasee","Nordkanal","E4–G4","3,5–5 m","Steinig, Steinplatten D4","Flussbarsch, Ludoga-Saibling, Zobel"],
-["Ladogasee","Hauptrinne","D5–F5","bis 14 m","Steinig","Ludoga-Renke, Ripus-Maräne, Zwergmaräne, Stint"],
-["Ladogasee","Mittelkante","F5–F7","3,5–4,5 m","Steinig","Flussbarsch, Ludoga-Saibling, Wolchow-Renke"],
-["Ladogasee","Westbecken","B6–C6","ca. 6 m","Steinig, Schlamm C6","Zope, Vuoksi-Renke"],
-["Ladogasee","Südwestbucht","B7","ca. 3 m","Schlammig","Giebel, Zope, Rotauge"],
-["Ladogasee","Tiefe Ost","G7","ca. 11 m","Steinig","Ludoga-Renke, Valaam-Buckelmaräne, Ripus-Maräne"],
-["Ladogasee","Ostufer der Lagerinsel","I5","ca. 2 m","Steinig","Zobel, Flussbarsch"],
-["Ladogasee","Offener See","I8","9–18 m","Steinig","Valaam-Buckelmaräne, Ludoga-Renke"]
-];
 
   const NACHTAKTIV = ['Aal', 'Quappe', 'Wels', 'Flachkopfwels', 'Amurwels', 'Getüpfelter Gabelwels', 'Gemeiner Kalmar', 'Sichling'];
 
   function ansichtFinder() {
-    const gws = FF_GW.map((g) => `<option>${esc(g)}</option>`).join('');
+    const arten = FF_FISCHE.map((f) => `<option>${esc(f[0])}</option>`).join('');
     return `<div class="karte"><h2>🔎 Fisch-Finder</h2>
-      <div class="unter">Gewässer, Fischart und Bedingungen wählen – darunter steht, wo, wie tief, mit welchem Haken und welchem Köder es sich lohnt.</div>
+      <div class="unter">Fischart und Bedingungen wählen – darunter steht, wie tief, mit welchem Haken und welchem Köder es sich lohnt.</div>
       <div class="ff-form">
-        <div><label for="ff-gewaesser">Gewässer</label><select id="ff-gewaesser"><option value="">🌍 alle Gewässer</option>${gws}</select></div>
-        <div><label for="ff-fisch">Fischart</label><select id="ff-fisch">${fischOptionen('', '')}</select></div>
+        <div><label for="ff-fisch">Fischart</label><select id="ff-fisch"><option value="">– bitte wählen –</option>${arten}</select></div>
         <div><label for="ff-wasser">Wassertemperatur</label><select id="ff-wasser"><option value="kalt">❄️ kalt</option><option value="normal" selected>🌡️ normal</option><option value="warm">🔥 warm</option></select></div>
         <div><label for="ff-wetter">Wetter</label><select id="ff-wetter"><option value="sonnig">☀️ sonnig</option><option value="wolkig" selected>☁️ wolkig</option><option value="regen">🌧️ Regen</option><option value="gewitter">⛈️ Gewitter</option></select></div>
         <div><label for="ff-luft">Lufttemperatur (°C)</label><input id="ff-luft" type="number" step="1" min="-30" max="45" placeholder="z. B. 18"></div>
@@ -1291,43 +1161,6 @@ const FF_KARTEN=[
       <div id="ff-ergebnis"></div>`;
   }
 
-  function fischOptionen(gw, gewaehlt) {
-    const nr = FF_GW.indexOf(gw);
-    const liste = FF_FISCHE.filter((f) => nr < 0 || f[7].includes(nr));
-    return `<option value="">– bitte wählen (${liste.length} Arten) –</option>`
-      + liste.map((f) => `<option${f[0] === gewaehlt ? ' selected' : ''}>${esc(f[0])}</option>`).join('');
-  }
-
-  // "G3–H4, A7 und C5" -> Liste der Felder [Spalte 0–9, Zeile 0–9]
-  function planFelder(text) {
-    const felder = [];
-    const re = /([A-J])\s*(\d{1,2})(?:\s*[–-]\s*([A-J])\s*(\d{1,2}))?/g;
-    let m;
-    while ((m = re.exec(text))) {
-      const c1 = m[1].charCodeAt(0) - 65, r1 = +m[2] - 1;
-      const c2 = m[3] ? m[3].charCodeAt(0) - 65 : c1, r2 = m[4] ? +m[4] - 1 : r1;
-      for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++)
-        for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++)
-          if (c < 10 && r >= 0 && r < 10) felder.push([c, r]);
-    }
-    return felder;
-  }
-
-  // Schlichtes Raster A–J × 1–10, die Felder der Zonen sind markiert und nummeriert.
-  function rasterHtml(zonen) {
-    const belegt = {};
-    zonen.forEach((z, i) => planFelder(z[2]).forEach(([c, r]) => { (belegt[c + ',' + r] = belegt[c + ',' + r] || []).push(i + 1); }));
-    let h = '<div class="ff-raster"><span></span>';
-    for (let c = 0; c < 10; c++) h += `<span class="ff-ach">${String.fromCharCode(65 + c)}</span>`;
-    for (let r = 0; r < 10; r++) {
-      h += `<span class="ff-ach">${r + 1}</span>`;
-      for (let c = 0; c < 10; c++) {
-        const n = belegt[c + ',' + r];
-        h += n ? `<span class="ff-feld an" title="${String.fromCharCode(65 + c)}${r + 1}: Zone ${n.join(', ')}">${n[0]}</span>` : '<span class="ff-feld"></span>';
-      }
-    }
-    return h + '</div>';
-  }
 
   // "Grund, 2–6 m" -> [2, 6]; "ab 70 m" -> [70, null]; nichts gefunden -> null
   function tiefenBereich(text) {
@@ -1402,18 +1235,6 @@ const FF_KARTEN=[
       + `${tipps.length ? `<br><span class="ff-hinweis">${esc(tipps.join(' · '))}</span>` : ''}`;
   }
 
-  // Passt die Zone zur Art? Erst nach Namen ("Passt zu"), sonst nach Untergrund.
-  function zonePasstName(zeile, art) {
-    const teile = zeile[5].split(/,|;/).map((s) => s.trim().toLowerCase());
-    const woerter = art.toLowerCase().replace(/[()]/g, '').split(/\s+/).filter((w) => w.length > 2);
-    return teile.some((t) => t.includes(art.toLowerCase()) || woerter.every((w) => t.includes(w)));
-  }
-  const BODEN = [['schlamm', /schlamm|schlick|verschlammt/], ['sand', /sand/], ['kies', /kies/], ['stein', /stein|fels/], ['pflanz', /pflanz|kraut|bewachsen|vegetation|verkrautet|gras/], ['lehm', /lehm/], ['muschel', /muschel/]];
-  function zonePasstBoden(zeile, fisch) {
-    const f = fisch[3].toLowerCase(), z = zeile[4].toLowerCase();
-    return BODEN.some(([, re]) => re.test(f) && re.test(z));
-  }
-
   function finderRechnen() {
     const ziel = el('ff-ergebnis'); if (!ziel) return;
     const fisch = FF_FISCHE.find((f) => f[0] === el('ff-fisch').value);
@@ -1433,26 +1254,6 @@ const FF_KARTEN=[
     let bild = '';
     try { bild = fischSvg(art, false, {}); } catch (e) { bild = ''; }
 
-    const gwWahl = el('ff-gewaesser').value;
-    const gewaesser = fisch[7].map((i) => FF_GW[i]).filter((g) => !gwWahl || g === gwWahl);
-    const bloecke = gewaesser.map((gw) => {
-      const zonen = FF_KARTEN.filter((k) => k[0] === gw);
-      let zeilen = '', notiz = '';
-      if (!zonen.length) notiz = '<div class="ff-hinweis">Für dieses Gewässer gibt es noch keine Karte im Leitfaden. Richte dich nach Tiefe und Untergrund oben.</div>';
-      else {
-        let treffer = zonen.filter((z) => zonePasstName(z, art));
-        if (!treffer.length) {
-          treffer = zonen.filter((z) => zonePasstBoden(z, fisch));
-          notiz = treffer.length ? '<div class="ff-hinweis">Die Art steht in keiner Zone ausdrücklich – das hier sind Zonen mit passendem Untergrund.</div>'
-            : '<div class="ff-hinweis">Keine Zone passt eindeutig. Richte dich nach Tiefe und Untergrund oben.</div>';
-        }
-        if (treffer.length) {
-          zeilen = `<div class="ff-bereich">${rasterHtml(treffer)}<table class="ff-zonen"><tr><th>Nr.</th><th>Zone</th><th>Planquadrat</th><th>Tiefe</th><th>Untergrund</th></tr>${treffer.map((z, i) => `<tr><td><span class="ff-nr">${i + 1}</span></td><td>${esc(z[1])}</td><td>${esc(z[2])}</td><td>${esc(z[3] === '?' ? '–' : z[3])}</td><td>${esc(z[4])}</td></tr>`).join('')}</table></div>`;
-        }
-      }
-      return `<div class="karte ff-gw"><h3>🌊 ${esc(gw)}</h3>${notiz}${zeilen}</div>`;
-    }).join('');
-
     ziel.innerHTML = `<div class="ff-kopf">${bild}<div><h2>${esc(art)}</h2>
         <div class="ff-sterne" title="Beißlaune (Richtwert)">${'★'.repeat(lage.sterne)}${'☆'.repeat(5 - lage.sterne)} <span class="ff-hinweis">Beißlaune</span></div></div></div>
       <div class="ff-lage">
@@ -1463,15 +1264,11 @@ const FF_KARTEN=[
         <div><b>Beste Zeit</b>${esc(zeit)}</div>
         <div><b>Warum so?</b>${lage.gruende.length ? esc(lage.gruende.join('. ')) + '.' : 'Neutrale Bedingungen – keine besondere Verschiebung.'}</div>
       </div>
-      <h2 style="margin:6px 0 4px">Wo am Gewässer?</h2>
-      <div class="unter">Planquadrate laut den Karten im Leitfaden – Startpunkte, keine Garantie.</div>
-      ${bloecke}
       <p class="ff-hinweis">Wetter und Temperatur sind Faustregeln aus dem RF4-Handbuch und allgemeinem Angelwissen. Die genaue Formel des Spiels ist nicht bekannt.</p>`;
   }
 
   el('inhalt').addEventListener('input', (e) => { if (e.target.id && e.target.id.startsWith('ff-')) finderRechnen(); });
   el('inhalt').addEventListener('change', (e) => {
-    if (e.target.id === 'ff-gewaesser') el('ff-fisch').innerHTML = fischOptionen(e.target.value, el('ff-fisch').value);
     if (e.target.id && e.target.id.startsWith('ff-')) finderRechnen();
   });
 
