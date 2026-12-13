@@ -135,6 +135,24 @@
   .gw-fisch.sehrselten { border-color: rgba(199, 155, 255, 0.55); }
   @media (max-width: 600px) { .gw-zeile { grid-template-columns: 1fr; } table.befehle td:first-child { white-space: normal; } }
 
+  /* Fisch-Finder */
+  .ff-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .ff-form label { display: block; font-size: 13px; color: var(--leise); margin-bottom: 5px; font-weight: 600; }
+  .ff-form select, .ff-form input { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linie); background: var(--panel2); color: var(--text); font-size: 15px; }
+  .ff-kopf { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 18px 0 14px; }
+  .ff-kopf svg { width: 150px; height: 75px; }
+  .ff-kopf h2 { font-size: 26px; }
+  .ff-lage { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .ff-lage div { background: var(--panel); border: 1px solid var(--linie); border-radius: 14px; padding: 12px 14px; line-height: 1.5; font-size: 15px; }
+  .ff-lage b { display: block; font-size: 13px; color: var(--akzent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .ff-sterne { font-size: 18px; letter-spacing: 2px; }
+  .ff-gw { margin-bottom: 14px; }
+  .ff-gw h3 { font-size: 18px !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--text) !important; }
+  table.ff-zonen { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.ff-zonen th { text-align: left; color: var(--leise); font-weight: 600; padding: 6px 8px; font-size: 13px; }
+  table.ff-zonen td { padding: 8px; border-top: 1px solid var(--linie); vertical-align: top; }
+  table.ff-zonen td:nth-child(2) { white-space: nowrap; font-weight: 700; color: #ffe08a; }
+  .ff-hinweis { color: var(--leise); font-size: 13px; line-height: 1.5; }
   .meldung { background: var(--panel); border: 1px solid var(--linie); border-radius: 16px; padding: 24px; text-align: center; color: var(--leise); }
   footer { color: var(--leise); font-size: 13px; text-align: center; margin-top: 40px; }
   @media (max-width: 600px) {
@@ -155,6 +173,7 @@
     <button data-ansicht="woche">🏆 Wochen-Rangliste</button>
     <button data-ansicht="gewaesser">🌊 Bestenliste pro Gewässer</button>
     <button data-ansicht="spieler">🎣 Spieler-Rekorde</button>
+    <button data-ansicht="finder">🔎 Fisch-Finder</button>
     <button data-ansicht="hilfe">❓ Hilfe</button>
   </nav>
   <main id="inhalt"><div class="meldung">Daten werden geladen…</div></main>
@@ -677,6 +696,12 @@
     const ansicht = q.get('ansicht') || (q.get('spieler') ? 'spieler' : 'woche');
     document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('aktiv', b.dataset.ansicht === ansicht));
     const ziel = el('inhalt');
+    if (ansicht === 'finder') {
+      // Der Fisch-Finder braucht keine Bot-Daten und behält beim Nachladen seine Eingaben.
+      if (!el('ff-fisch')) { ziel.innerHTML = ansichtFinder(); finderRechnen(); }
+      document.title = 'Fisch-Finder · Angel-Rekorde';
+      return;
+    }
     if (!D) return;
     if (ansicht === 'gewaesser') ziel.innerHTML = ansichtGewaesser();
     else if (ansicht === 'hilfe') ziel.innerHTML = ansichtHilfe();
@@ -904,6 +929,502 @@
     </div>`;
   }
 
+  // ================== Fisch-Finder ==================
+  // Daten aus dem RF4-Leitfaden (Forum-Fischbeschreibungen, ergänzt um Naturwerte) und den Gewässerkarten.
+  // FF_FISCHE: [Art, Haken, Tiefe, Untergrund, Nahrung, Methode laut Forum, Rekord-Köder, [Gewässer-Nummern]]
+  // FF_KARTEN: [Gewässer, Zone, Planquadrat, Tiefe, Untergrund, passt zu]
+  const FF_GW=["Achtuba","Alte Festung","Bernstein-See","Bärensee","Elk Lake","Europäisches Nordmeer","Fluss Belaja","Fluss Jama","Fluss Sura","Kuori","Kupfersee","Ladoga-Archipel","Ladogasee","Moskito-See","Siwerskyj Donez","Untere Tunguska","Windenbach","Wolchow"];
+const FF_FISCHE=[
+["Aal","8–4 (Schätzung)","Grund, 1–10 m","Schlamm, Verstecke, Hindernisse","Krebse, Wirbellose, Fisch; nachts aktiv","","Fischfetzen",[1]],
+["Aalmutter","Kunstköder","Küste, 0–40 m","Steine, Kraut, Fels","Würmer, Krebse, Muscheln, Kleinfisch","","RealShrimp 6.5 - 03",[5]],
+["Adlerfisch","Kunstköder","15–200 m","Sand, Schlamm","Fisch, Krebse, Tintenfisch","","Hunter 1000-5",[5]],
+["Aland","12–8","0,5–3 m","Unter überhängenden Bäumen","Allesfresser: Insektenlarven, Schnecken, Muscheln, kleine Fische","","Grille",[13]],
+["Alfonsino","5/0–6/0, groß bis 16/0","200–600 m","Hänge und Unterwasserberge","Fisch, Krebse, Tintenfisch","","Tote Makrele",[5]],
+["Alligatorhecht","Köderfisch-Haken","Flach, 1–3 m","Dichte Pflanzen","Fisch, Krebse, Wasservögel","","Grasfrosch",[4]],
+["Amerikanischer Maifisch","12–8","Freiwasser, 1–5 m","Sand, Kies (Laichplätze)","Plankton, Kleinkrebse, Kleinfisch","","Regenwurm",[4]],
+["Amurwels","12–8","Grund, 1–5 m","Schlamm, Pflanzen","Fisch, Frösche, Krebse","Pose und Grund","Maikäferlarve",[15]],
+["Aral-Barbe","Karpfenhaken 10–8","Grund, 2–6 m","Sand, Kies","Muscheln, Krebstiere, Insektenlarven","","Krabben & Fisch Pellets 14",[0]],
+["Arktische Äsche","Kunstköder","0,5–2 m, Strömung","Kies, Steine","Insekten, Larven, Würmer","Pose, Spinnen","Orig Popper 4-F006",[15]],
+["Arktische Maräne","12–8","2–8 m","Sand, Kies","Plankton, Krebse, Kleinfisch","Pose, auch Spinnen und Grund","Eintagsfliegenlarve",[15]],
+["Arktischer Rochen","Kunstköder","Grund, ab 50 m","Weicher Grund","Krebse, Fisch, Würmer","","Natural Squid - 23 - 02",[5]],
+["Atlantischer Hering","Kunstköder","Schwarm, laut Echolot (Schwarm, 0–200 m)","Freiwasser","Plankton, Kleinkrebse","","Natural Shrimp 7.5 - 05",[5]],
+["Atlantischer Kabeljau","Kunstköder","Skrei: 40–50 m (Grund, 20–250 m)","Zerklüfteter Grund; Skrei an Meeresbänken","Fisch, Krebse, Würmer, Tintenfisch","Trophäen: Grundmontage mit großem Köder oder großem toten Fischstück","RealSquid - 26 - 04",[5]],
+["Atlantischer Lachs","Kunstköder","Strömung, 1–4 m","Laicht auf Kies","Tintenfisch, Sandaal, Garnelen, Hering","","Invader 60-5 - 008",[11]],
+["Augenfleckenkammbarsch","Kunstköder","1–4 m","Hindernisse, Pflanzen","Fisch, Krebse","","Balsa walker 65F-005",[4]],
+["Bachforelle","Kunstköder","0,5–2 m","Kies, Steine, Unterstände","Kleinkrebse, Insekten, Kaulquappen, Fischbrut","","Orig Popper 4-F006",[15]],
+["Bachsaibling","Kunstköder","1–4 m","Kies, Steine","Planktonkrebse, Bodentiere; große Fische: Fisch","","Active W-Stick 5.0-03",[11,9]],
+["Bachschmerle","22–18","Flach, 0,2–1 m","Kies, Steine","Larven, Würmer, Kleinkrebse","Pose, Spinnen","Köcherfliegenlarve",[7,15]],
+["Baikal-Maräne","12–8","3–10 m","Sand, Kies","Plankton, Krebse, Larven","Pose, auch Spinnen und Grund","Eintagsfliegenlarve",[15]],
+["Baltischer Stör","Kunstköder","Grund, tiefe Stellen","Sand, Kies","Kleine Schwarmfische, Muscheln, Bodentiere","","Balsa Minnow 140F-003",[11]],
+["Barbe","12–8","Grund, Strömung 1–3 m","Sand, Kies","Nachts: Laich, Insektenlarven, Muscheln, Schnecken, Würmer","","Maikäferlarve",[3]],
+["Beluga-Stör","Köderfisch-Haken","Tiefe Rinnen, 4–10 m","Sand, Kies","Vor allem Fisch","","Giebel",[0]],
+["Blauer Seewolf","Kunstköder","ab 70 m (Grund, 70–500 m)","Fels, Steine","Muscheln, Krebse, Seeigel","Grundmontage mit Rassel und bunten Lockstoffen","Natural Squid - 23 - 06",[5]],
+["Blauer Sonnenbarsch","16–12","1–3 m","Grasbewachsen","Insekten, Larven, Würmer, Kleinkrebse","","Regenwurm",[4]],
+["Blauer Wittling","Kunstköder","100–500 m","Freiwasser","Kleinkrebse, Kleinfisch","","Natural Shrimp 7.5 - 08",[5]],
+["Blauflossen-Thunfisch","Kunstköder","Oberfläche bis 200 m","Freiwasser","Fisch, Tintenfisch","","Hunter 1000-5",[5]],
+["Blauleng","Kunstköder","Grund, 150–500 m","Schlamm, weicher Boden","Fisch, Krebse","","Hunter 1000-5",[5]],
+["Brachse","10–6","Grund, 2–6 m","Schlamm, Pflanzenteppiche","Wühlt am Grund im Schlamm nach Nahrung","","Gewürzmischung 20",[1,2,10]],
+["Brachymystax","16–12","Strömung, 1–3 m","Kies, Steine","Insekten, Larven, Kleinfisch","","Mistkäfer",[7]],
+["Braschnikow-Hering","22–18","Mittelwasser","Freiwasser","Kleine Fische, Krebstiere","","Borkenkäferlarve",[0]],
+["Buckellachs","Kunstköder","Strömung, 1–3 m","Kies (Laichplätze)","Kleinfisch, Krebse","Pose, Spinnen","Spiker #4 018",[15]],
+["Chereshnev Saibling","Kunstköder","Strömung, 1–3 m","Kies-Sand","Insekten, Larven, Kleinfisch","Kunstköder, lebende Köder","Hornet #1 003",[7]],
+["Conger","Kunstköder","Grund, 0–500 m","Fels, Wracks, Spalten","Fisch, Krebse, Tintenfisch","","Tiny Fish 7-001",[5]],
+["Döbel","12–8","Oberfläche bis 2 m","Kies, Sand, Unterstände","Weichtiere, Regenwürmer, Jungfische, Flusskrebse, Frösche","","Grille",[6,14,16]],
+["Doggerscharbe","Long Shank (Aberdeen)","Grund, 10–100 m","Sand, Schlick","Würmer, Krebse, Muscheln","","Wattwurm",[5]],
+["Dolly-Varden-Forelle","16–12","Strömung, 1–3 m","Kies, Steine","Insekten, Laich, Kleinfisch","Pose, Spinnen","Mistkäfer",[7]],
+["Don-Kaulbarsch","22–18","Grund, 1–4 m","Sand, Kies","Insektenlarven, Krebse, Würmer, Muscheln","","Kompostwurm „Astrachan-Variante“",[14,16]],
+["Donauhering","Köderfisch-Haken","Mittelwasser, 2–5 m","Freiwasser","Kleinkrebse, Larven; Pose oder Grund","","Laube",[14]],
+["Dornhai","Kunstköder","Grund, 10–200 m","Sand, Schlamm","Fisch, Krebse, Tintenfisch","","Stor Fisk M25-600 #8",[5]],
+["Dreistachliger Stichling","22–18","Flach, 0,2–1 m","Pflanzen, Sand","Kleinkrebse, Rogen, Insektenlarven","","Köcherfliegenlarve",[12,15]],
+["Dryagin-Saibling","Kunstköder","2–8 m","Steine, Kies","Insekten, Krebse, Kleinfisch","Pose, Spinnen","Veikko 25g-007",[15]],
+["Esmarks Aalmutter","Long Shank (Aberdeen)","Grund, 150–500 m","Schlamm, Sand","Würmer, Krebse, Muscheln","","Wattwurm",[5]],
+["Europäische Äsche","Kunstköder","0,5–2 m, Strömung","Kies","Oberflächeninsekten, Würmer, Larven","","Spiker #2 016",[6]],
+["Europäische Sardine","Kunstköder","Schwarm, 10–100 m","Freiwasser","Plankton","","RealShrimp 6.5 - 06",[5]],
+["Europäischer Seehecht","Kunstköder","50–400 m","Schlamm, Sand","Fisch, Tintenfisch","","Natural Squid - 23 - 09",[5]],
+["F1 Karpfen","Karpfenhaken 10–8 / 8–4 / 4–1","1–4 m","Schlamm, Sand, Pflanzen","Larven, Würmer, Schnecken, Muscheln","","Sahne Weiß",[10]],
+["Felsenbarsch","Kunstköder","Freiwasser, 2–8 m","Sand, Fels, Strömung","Fisch, Krebse","","Vibra Colorado 3/8 oz 003",[4]],
+["Fernöstliches Neunauge","22–18","Grund, flach","Schlamm, Sand","Algen, Detritus (Larven)","Fast alle Montagen","Seealgen",[7]],
+["Flachkopfwels","Köderfisch-Haken","Grund, 2–6 m","Hindernisse, Totholz, Schlamm","Fisch, Krebse","","Grasfrosch",[4]],
+["Flussbarsch","Köderfisch-Haken","1–6 m","Kanten, Hindernisse, Kraut","Wasserinsekten, Würmer, Krebse, Laich","","Rotauge",[1,11,12,15]],
+["Forellenbarsch","Kunstköder","1–4 m","Pflanzen, Hindernisse","Fisch, Krebse, Frösche","","Balsa walker 65F-005",[4]],
+["Fußballfisch","Kunstköder","Tiefsee, ab 100 m","Freiwasser","Fisch, Krebse","","Natural Squid - 23 - 09",[5]],
+["Gefleckter Knochenhecht","Köderfisch-Haken","Flach, 0,5–3 m","Pflanzen, flache Buchten","Fisch, Krebse","","Amerikanischer Maifisch",[4]],
+["Gefleckter Seewolf","Kunstköder","ab 70 m (Grund, 70–500 m)","Fels, Steine","Muscheln, Krebse, Seeigel","Grundmontage mit Rassel und bunten Lockstoffen","Natural Squid - 23 - 06",[5]],
+["Gemeiner Kalmar","Kunstköder","20–250 m, nachts höher","Freiwasser","Fisch, Krebse","Bei Dunkelheit und in tieferem Wasser","Jiggmeister DC 175",[5]],
+["Gepunkteter Barsch","Köderfisch-Haken","2–6 m","Fels, Kies","Fisch, Krebse, Insekten","","Grasfrosch",[4]],
+["Gestreifter Seewolf","Kunstköder","ab 70 m (Grund, 70–300 m)","Fels, Steine","Muscheln, Krebse, Seeigel","Grundmontage mit Rassel und bunten Lockstoffen","RealSquid - 26 - 07",[5]],
+["Getüpfelter Gabelwels","12–8","Grund, 2–6 m","Sand, Kies","Fisch, Krebse, Larven, Aas","","Fischfetzen",[4]],
+["Gewöhnlicher Leng","Kunstköder","Grund, 100–400 m","Fels, Wracks","Fisch, Krebse","","Hunter 1000-5",[5]],
+["Giebel","Karpfenhaken 10–8","1–3 m","Schlamm, Pflanzen","Insektenlarven, Pflanzliches","","Süße Sahne Pellets 14",[12]],
+["Glatt-Stör","Köderfisch-Haken","Grund, 3–8 m","Sand, Kies","Insektenlarven, Krebstiere, Muscheln, kleine Fische","","Barsch",[0]],
+["Goldschleie","Karpfenhaken 10–8","Grund, 1–3 m","Schlamm, viele Wasserpflanzen","Bodentiere, wühlt im Schlamm","","Kokos & Sahne Pellets 14",[3]],
+["Gotteslachs","Kunstköder","50–400 m","Freiwasser","Quallen, Tintenfisch, Krebse","","Hunter 1000-5",[5]],
+["Grenadierfisch","Long Shank (Aberdeen)","Grund, 200–700 m","Schlamm","Krebse, Würmer, Kleinfisch","","Wattwurm",[5]],
+["Grönlandhai","Kunstköder","Tiefe, 100–1000 m","Schlamm","Fisch, Robben, Aas","","Hunter 1000-5",[5]],
+["Große Bodenrenke","12–8","Grund, 3–10 m","Sand, Kies","Larven, Muscheln, Krebse","","Roter Kompostwurm",[15]],
+["Großmäuliger Büffelfisch","Karpfenhaken 10–8 / 8–4 / 4–1","1–5 m","Schlamm, Sand","Plankton, Muscheln, Wasserinsekten, Larven","","Gewürzmischung 20 Pop-Up",[0]],
+["Gründling","22–18","Grund, 0,3–2 m","Kies, Sand","Insektenlarven, Weich- und Krebstiere","","Roter Kompostwurm",[16]],
+["Güster","16–12","Grund, 1–4 m","Schlamm, Sand, Pflanzen","Plankton, Muscheln, Würmer, Insekten, Larven","","Roter Kompostwurm",[13,16,17]],
+["Hasel","22–18","0,5–2 m, Strömung","Steingrund","Insekten, Larven, Kleinmuscheln, Schnecken","","Fliege",[14,16]],
+["Hecht","Kunstköder","1–5 m","Krautkanten, Schilf, Totholz","Fisch, Frösche, Mäuse, Krebse","","Squirrel 60",[0,11,15]],
+["Heilbutt","Kunstköder","60–70 m (Grund, 50–500 m)","Bänke und Plateaus mit Kanten","Fisch, Tintenfisch, Krebse","Große Kunstköder (Giant Jigs), tote Köderfische","Fluorespilk 1000",[5]],
+["Heringshai","Kunstköder","0–200 m","Freiwasser","Fisch, Tintenfisch","","Natural Squid - 23 - 02",[5]],
+["Japanischer Saibling","Kunstköder","1–4 m","Kies, Steine","Insekten, Krebse, Kleinfisch","Kunstköder, lebende Köder","Mouse White 35",[7]],
+["Kaluga-Hausen","Köderfisch-Haken","Tiefe Rinnen, 4–10 m","Sand, Kies","Wirbellose und Fisch; Pose, Grund, Spinnen","","Neunauge",[7]],
+["Kamtschatka-Regenbogenforelle","16–12","Strömung, 1–3 m","Kies, Steine","Insekten, Laich, Kleinfisch","Pose, Kunstköder, lebende Köder","Mistkäfer",[7]],
+["Karausche","Karpfenhaken 10–8","Flach, 0,5–2 m","Stark bewachsen","Kleintiere, Insektenlarven, Pflanzliches","","Sahne Weiß",[10,13]],
+["Kaspi-Maifisch","Köderfisch-Haken","Mittelwasser","Freiwasser","Kleinkrebse, Insektenlarven","","Laube",[0]],
+["Kaspineunauge","Kunstköder","Grund","Sand, Kies","Algen, Aas, tote Fische","","Lynns Huge Minnow 120-005",[0]],
+["Kaspische Forelle","Kunstköder","Strömung, 2–5 m","Kies, Steine","Krebse, Insekten, Larven; große Fische: Fisch","","Salmon T1 Shad 12 009",[0]],
+["Kaspischer Schwarzrücken-Hering","Köderfisch-Haken","Mittelwasser","Freiwasser","Krebse, Insektenlarven, Jungfische","","Laube",[0]],
+["Kaulbarsch","22–18","Grund, 2–6 m","Sand","Würmer, Kleinkrebse, Insektenlarven, Laich","","Regenwurm",[0,9,13,15,17]],
+["Keta-Lachs","Kunstköder","Strömung, 1–3 m","Kies (Laichplätze)","Kleinfisch, Krebse","Kunstköder, lebende Köder","Soturi 22g-003",[7]],
+["Kleine Bodenrenke","12–8","Grund, 2–8 m","Sand, Kies","Larven, Muscheln, Krebse","Pose, Spinnen","Grashüpfer",[6,15]],
+["Kleine Sibirische Maräne","12–8","2–8 m","Sand","Plankton, Kleinkrebse","Pose, Spinnen","Blutegel",[15]],
+["Kleiner Rotbarsch","Kunstköder","80–300 m","Fels, Schlamm","Kleinkrebse, Kleinfisch","","Natural Squid - 23 - 03",[5]],
+["Kliesche","Kunstköder","Grund, 10–120 m","Sand","Würmer, Muscheln, Krebse","","Lurker 100-07",[5]],
+["Klotzsaibling","Kunstköder","Tief, 10–30 m","Steine, Kies","Kleine Fische, Muscheln, Krebse, Insekten","","Nasty Worm 4.5-001",[11]],
+["Köhler","Kunstköder","0–250 m","Fels","Fischfilet, ganze Köderfische","","Natural Squid - 23 - 06",[5]],
+["Königslachs","Kunstköder","Strömung, 2–5 m","Kies (Laichplätze)","Fisch, Krebse","Pose, Spinnen","Veikko 25g-004",[7]],
+["Kragenhai","Kunstköder","Tiefsee, 500–1000 m","Hänge","Tintenfisch, Fisch","","Hunter 1000-5",[5]],
+["Kuori Felchen","12–8","3–10 m","Sand, Kies","Plankton, Larven, Krebse","Pose, Spinnen","Maikäferlarve",[9]],
+["Kürbiskernbarsch","16–12","Flach, 0,5–2 m","Dichte Vegetation","Insekten, Larven, Schnecken, Krebse, Egel, Laich, kleine Fische; flach am Ufer","","Kompostwurm „Wolchow-Variante“",[14]],
+["Kutum","Karpfenhaken 10–8","Grund, 2–6 m","Sand, Kies","Wasserinsekten, Bodentiere","","Flusskrebs Pellets 14",[0]],
+["Kvolsdorfsky-Schleie","Karpfenhaken 10–8","Grund, 1–3 m","Schlamm, viele Wasserpflanzen","Bodentiere, wühlt im Schlamm","","Schwarze Johannisbeere 15 Pop-Up",[10]],
+["Ladoga Lachs","Kunstköder","2–10 m","Steine, Kies","Fisch, Krebse","Meist Grund, auch Pose und Spinnen","Orig Crank 9-006",[11,17]],
+["Ladoga-Stör","Kunstköder","Grund, tiefe Stellen","Sand, Kies","Larven, Muscheln, Krebse, Fisch","Grund, Spinnen","DeepRunner Minnow 15-S001",[11]],
+["Ladogasee Felchen","12–8","3–15 m","Sand, Steine","Plankton, Larven, Krebse","Spinnen, auch lebende Köder","Blutegel",[11]],
+["Langnasen-Saugdöbel","16–12","Grund, 1–3 m","Kies, Sand","Algen, Larven, Muscheln","Pose, Spinnen","Mistkäfer",[7]],
+["Langohr-Aalmutter","Long Shank (Aberdeen)","Grund, 150–500 m","Schlamm","Würmer, Krebse","","Wattwurm",[5]],
+["Laube","22–18","Oberfläche, 0–1 m","Freiwasser","Plankton, Oberflächeninsekten","","Perlgraupenbrei",[16,17]],
+["Lederkarpfen","Karpfenhaken 10–8 / 8–4 / 4–1","1–4 m","Schlamm oder Sand, Pflanzen","Bodentiere: Larven, Schnecken, Würmer","","Crème Brûlée 18",[2]],
+["Lenok","Kunstköder","Strömung, 1–3 m","Kies, Steine","Insekten, Larven, Kleinfisch","Pose, Spinnen","UL Popper-005",[7,15]],
+["Ludoga-Renke","12–8","3–15 m","Steingrund","Kleinkrebse, Muscheln, Rogen","","Steinfliegenlarve",[11,12]],
+["Ludoga-Saibling","Kunstköder","Flacher, 3–10 m","Steine, Kies","Kleine Fische, Muscheln, Krebse, Insekten","","Nasty Worm 4.5-001",[11,12]],
+["Lumb","Kunstköder","Grund, 20–500 m","Harter Grund","Krebse, Fisch, Muscheln","","Stor Fisk M25-600 #6",[5]],
+["Makrele","Kunstköder","Schwarm, laut Echolot (Schwarm, 0–200 m)","Freiwasser","Kleinfisch, Plankton","Paternoster mit kleinen Ködern","RealSquid - 17 - 01",[5]],
+["Makrelenhecht","Kunstköder","Oberfläche, 0–40 m","Freiwasser","Plankton, Kleinfisch","","Natural Shrimp 7.5 - 01",[5]],
+["Marmorkarpfen","Karpfenhaken 10–8 / 8–4 / 4–1","Mittelwasser, 1–4 m","Freiwasser","Vor allem junge Wasserpflanzen","","Pfeffer & Muscheln Pellets 24",[8]],
+["Masu-Lachs","16–12","Strömung, 1–3 m","Kies, Steine","Insekten, Kleinfisch, Krebse","","Schwimmkäfer",[7]],
+["Masu-Lachs (Sesshaft)","16–12","Strömung, 0,5–2 m","Kies, Steine","Insekten, Larven","","Grashüpfer",[7]],
+["Mongolische Rotfeder","Kunstköder","1–4 m","Pflanzen, Sand","Kleinfisch, Insekten","","Soturi 22g-007",[7]],
+["Muksun","12–8","Grund, 2–6 m","Sand, Kies","Plankton, Larven, Krebse","Pose, teils Spinnen","Eintagsfliegenlarve",[15]],
+["Nase","12–8","Grund, Strömung 1–3 m","Grundnah","Algen, Würmer, Insektenlarven, Laich","","Roter Kompostwurm",[14,16]],
+["Neiva","Kunstköder","1–4 m","Kies, Steine","Insekten, Kleinfisch","Pose, Spinnen","Active W-Stick 2.5-03",[7]],
+["Nelma","Kunstköder","Strömung, 2–6 m","Sand, Kies","Fisch","Pose, Spinnen","Balsa Crank 80F-003",[15]],
+["Neunstachliger Stichling","22–18","Flach, 0,2–1 m","Pflanzen","Kleinkrebse, Larven","Pose","Köcherfliegenlarve",[7]],
+["Ostbrasse","Karpfenhaken 10–8","Grund, 2–6 m","Schlamm","Algen, Würmer, Insektenlarven, Schnecken","","Flusskrebs Pellets 14",[0]],
+["Ostrog Felchen","12–8","3–10 m","Sand, Kies","Plankton, Larven, Krebse","","Eintagsfliegenlarve",[1]],
+["Ostsibirische Äsche","Kunstköder","0,5–2 m, Strömung","Kies, Steine","Insekten, Larven","Pose, Spinnen","Orig Popper 4-F006",[15]],
+["Pazifisches Neunauge","22–18","Grund, flach","Schlamm, Sand","Detritus (Larven)","Fast alle Montagen","Seealgen",[7]],
+["Peledmaräne","12–8","Mittelwasser, 2–6 m","Sand, Schlamm","Plankton","Pose","Eintagsfliegenlarve",[15]],
+["Persischer Stör","4–1 (Schätzung)","Grund, 4–10 m","Sand, Kies","Krebstiere, Fisch","","Maulwurfsgrille",[0]],
+["Prosopium","Kunstköder","Grund, 2–8 m","Kies, Sand","Larven, Kleinkrebse","Pose, Spinnen","Hornet #1 001",[7,15]],
+["Quappe","8–4 (Schätzung)","Grund, tief, 3–10 m","Steine, Kies, Spalten","Fisch, Krebse, Würmer","Nachtaktiver Bodenräuber","Fischfetzen",[0,11,9,15]],
+["Rapfen","Kunstköder","Oberfläche bis 2 m","Strömungskanten, Sand","Jagt Kleinfischschwärme an der Oberfläche","","Hopper 9F-005",[0,8,14]],
+["Regenbogenforelle","Kunstköder","1–3 m","Kies, Steine","Insekten, Krebse, Kleinfisch","Pose, Spinnen","Salmon T1 Shad 12 005",[9]],
+["Regenbogenstint","22–18","2–8 m","Freiwasser","Plankton, Kleinkrebse","Pose, Spinnen","Steinfliegenlarve",[7,15]],
+["Riesenhai","Kunstköder","Oberfläche bis 200 m","Freiwasser","Plankton","","Hunter 1000-5",[5]],
+["Ripus-Maräne","12–8","5–20 m","Freiwasser, Sand","Zooplankton, kleine Fische","","Eintagsfliegenlarve",[12]],
+["Rotauge","16–12","1–3 m","Pflanzen, Sand","Wasserpflanzen, Würmer, Insektenlarven, Insekten, Schnecken","","Steinfliegenlarve",[0,12]],
+["Rotbarsch","Kunstköder","große Tiefe (100–500 m)","Fels, Hänge","Kleinkrebse, Kleinfisch","","Hunter 1000-5",[5]],
+["Rotfeder","16–12","Oberfläche bis 1,5 m","Pflanzen","Algen, Wasserpflanzen, wenig Kleintiere","","Eintagsfliegenlarve",[0,8,14]],
+["Rotlachs","Kunstköder","Strömung, 1–3 m","Kies (Laichplätze)","Plankton, Kleinkrebse","Pose, teils Spinnen","Spinner №1 005",[7]],
+["Rotohr-Sonnenbarsch","16–12","Grund, 2–4 m","Grundnah","Schnecken, Muscheln","Frisst am Grund","Grille",[4]],
+["Russischer Stör","4–1 (Schätzung)","Grund, 3–10 m","Sand, Kies","Muscheln, Krebse, Würmer, Kleinfisch","","Maulwurfsgrille",[0]],
+["Schellfisch","Kunstköder","Grund, 20–250 m","Sand, Kies","Würmer, Muscheln, Krebse","","Quicker 4.5-007",[5]],
+["Scherg","4–1 (Schätzung)","Grund, 2–6 m","Sand, Kies","Krebstiere, große Fische auch Fisch","","Maulwurfsgrille",[0]],
+["Schläfergrundel","16–12","Flach, 0,5–2 m","Dicht bewachsen","Larven, Kaulquappen, Kleinkrebse, Fische","","Fischfetzen",[13]],
+["Schlammpeitzger","16–12","Grund, flach","Schlamm","Krebstiere, Insektenlarven, Laich","","Regenwurm",[13]],
+["Schleie","Karpfenhaken 10–8","Grund, 1–3 m","Schlamm, viele Wasserpflanzen","Bodentiere, wühlt im Schlamm","","Sahne Weiß",[10]],
+["Scholle","Kunstköder","Grund, 10–50 m","Sand","Würmer, Muscheln, Krebse","Paternoster, Flying Collar","Lurker 100-07",[5]],
+["Schuppenkarpfen","Karpfenhaken 10–8 / 8–4 / 4–1","1–4 m","Schlamm oder Sand, Pflanzen","Bodentiere: Larven, Schnecken, Würmer","","Schwarze Johannisbeere 25",[2]],
+["Schwarzbarsch","Kunstköder","2–6 m","Fels, Kies","Krebse, Fisch","","HQS Double Willow Blades 1/2 oz 004",[4]],
+["Schwarzer Amur","Karpfenhaken 10–8 / 8–4 / 4–1","Grund, 2–6 m","Schlamm, Sand","Vor allem Muscheln","","Himbeer Lila",[3]],
+["Schwarzer Büffelfisch","Karpfenhaken 10–8 / 8–4 / 4–1","Grund, 2–6 m","Stark verschlammt","Plankton, Insektenlarven, Muscheln, Pflanzen","","Süßwasser Krill 18",[0]],
+["Schwarzer Crappie","Kunstköder","1–4 m","Grasbewachsen","Kleinfisch, Insekten, Plankton","","Perfect Craw 3.5 008",[4]],
+["Schwarzer Degenfisch","Long Shank (Aberdeen)","Tief, 200–500 m","Hänge","Fisch, Tintenfisch, Krebse","","Wattwurm",[5]],
+["Schwarzer Heilbutt","Kunstköder","Grund, 200–500 m","Weicher Schlamm","Fisch, Tintenfisch, Krebse","Aktiver Räuber","Stor Fisk M25-600 #8",[5]],
+["Schwarzes Felchen","12–8","3–10 m","Sand, Kies","Plankton, Larven","Spinnen","Blutegel",[11]],
+["Schwarzfisch","Kunstköder","50–200 m","Fels, Wracks","Fisch, Krebse, Tintenfisch","","Hunter 1000-5",[5]],
+["Schwarzmeer-Beluga","Köderfisch-Haken","Tiefe Rinnen, 4–10 m","Sand, Kies","Fisch, Muscheln, Krebse","Grundnah; Karpfen-, Posen- oder Spinnrute","Barsch",[14]],
+["Schwarzmeer-Kutum","12–8","Grund, 2–6 m","Grundnah","Muscheln, Larven, Würmer","Kleintiere am Grund, viele Montagen","Wandermuschel-Fleisch",[14]],
+["Schwarzmeer-Seelaube","22–18","Oberfläche, 0–2 m","Freiwasser","Plankton; Pose, auch Grund","","Borkenkäferlarve",[14]],
+["Schwarzmeerforelle","Kunstköder","Strömung, 1–4 m","Kies, Steine","Fisch, Krebse, Insekten","","AngryWalker S8-001",[14]],
+["Schwertfisch","Kunstköder","Oberfläche bis 400 m","Freiwasser","Fisch, Tintenfisch","","Hunter 1000-5",[5]],
+["See-Elritze","22–18","Flach, 0,3–2 m","Pflanzen, Schlamm","Insekten, Larven, Pflanzen","Pose","Köcherfliegenlarve",[15]],
+["Seeforelle","Köderfisch-Haken","Tief, 5–30 m","Steine, Kies","Kleintiere, Krebse","","Kaulbarsch",[9]],
+["Seehase","Kunstköder","Grund, 25–200 m","Fels, Steine","Quallen, Krebse, Würmer","","Hunter 1000-5",[5]],
+["Seekatze","Long Shank (Aberdeen)","Grund, 120–500 m","Schlamm, Sand","Muscheln, Krebse, Seeigel","","Seeringelwurm",[5]],
+["Seelaube","22–18","Oberfläche, 0–2 m","Freiwasser, Strömung","Insekten, Muscheln, Laich, Larven, Jungfische","","Borkenkäferlarve",[0]],
+["Seesaibling","Kunstköder","Tief, 10–40 m","Steingrund","Wirbellose, Jungfische","","Hunter 1-005",[9,15]],
+["Seesaibling Kuorsky","Köderfisch-Haken","Tief, 5–20 m","Steine, Kies","Krebstiere, Insektenlarven, Jungfische","","Kaulbarsch",[9]],
+["Seeskorpion","Kunstköder","Grund, 0–60 m","Fels, Steine, Kraut","Krebse, Fisch, Würmer","","Natural Squid - 16 - 07",[5]],
+["Seeteufel","Kunstköder","Grund, 50–200 m","Schlamm, weich, bewachsen","Fisch","Lauert am Grund","Stor Fisk M25-600 #8",[5]],
+["Sewan-Forelle","Kunstköder","2–10 m","Steine, Kies","Raubfisch, nimmt auch Würmer, Larven, Insekten","","AngryWalker S8-006",[9]],
+["Sibirische Groppe","22–18","Grund, flach","Fels, Stein","Larven, Kleinkrebse","Pose","Köcherfliegenlarve",[15]],
+["Sibirische Plötze","16–12","1–3 m","Pflanzen, Sand","Larven, Pflanzen, Plankton","","Borkenkäferlarve",[14]],
+["Sibirischer Gründling","22–18","Grund, 0,3–2 m","Sand, Kies","Larven, Würmer","Pose","Köcherfliegenlarve",[15]],
+["Sibirischer Hasel","22–18","0,5–2 m","Kies, Steine","Insekten, Larven","Pose, Spinnen","Fliege",[15]],
+["Sibirischer Sterlet","4–1 (Schätzung)","Grund, Strömung 2–6 m","Sand, Kies","Larven, Würmer, Krebse","Pose, Grund, teils Spinnen","Maikäferlarve",[15]],
+["Sibirischer Stör","4–1 (Schätzung)","Grund, 3–10 m","Sand, Kies","Larven, Muscheln, Würmer","Pose, Spinnen, Grund","Maikäferlarve",[15]],
+["Sibirisches Bachneunauge","22–18","Grund, flach","Sand, Schlamm","Detritus (Larven)","Pose, Spinnen, Grund","Seealgen",[15]],
+["Sichling","16–12","Tags tief, nachts oben","Freiwasser","Würmer, Fisch, Insekten, Larven","","Eintagsfliege",[0,14]],
+["Silberkarpfen","Karpfenhaken 10–8 / 8–4 / 4–1","Oberfläche bis 2 m","Freiwasser","Feinstes Pflanzenplankton","","Graskuchen Pellets 18",[8]],
+["Silberlachs","Köderfisch-Haken","Strömung, 1–3 m","Kies, Steine","Kleinfisch, Krebse","Kunstköder, lebende Köder","Bachschmerle",[7]],
+["Spiegelkarpfen","Karpfenhaken 10–8 / 8–4 / 4–1","1–4 m","Leicht verschlammt","Bodentiere, auch Plankton und Pflanzliches","","Pfeffer & Muscheln Pellets 24",[2]],
+["Steinbutt","Kunstköder","Grund, 10–70 m","Sand, Kies","Fisch, Krebse","Flying Collar","Jiggmeister DC 110",[5]],
+["Steinköhler","Kunstköder","50–200 m","Fels","Fisch, Krebse","","Natural Squid - 23 - 08",[5]],
+["Steinschill","Kunstköder","Grund, 2–6 m","Sand, Stein","Kleine Beutefische unter 5 cm","","Finesse Micro Jig 1/8 oz 003",[8,16]],
+["Sterlet","Karpfenhaken 10–8","Grund, Strömung 2–6 m","Sand ohne Schlamm","Insektenlarven am Grund, auch treibende Insekten","","Krabben & Fisch Pellets 14",[0]],
+["Sternrochen","Kunstköder","Grund, 20–400 m","Sand, Schlamm","Krebse, Würmer, Fisch","","Stor Fisk M25-600 #8",[5]],
+["Stint","22–18","2–10 m","Freiwasser","Planktonkrebse, Bodentiere, Jungfische","","Eintagsfliegenlarve",[11,12]],
+["Streifenbarsch","Kunstköder","Freiwasser, 2–6 m","Sand, Kies","Fisch, Krebse","","Lobster 3.5 004",[4]],
+["Südl. Neunstachliger Stichling","22–18","Flach, 0,2–1 m","Viel Vegetation","Insektenlarven, Krebse, Muscheln, Laich, Pflanzen","","Köcherfliegenlarve",[0]],
+["Sumpfelritze","22–18","Flach, 0,3–2 m","Pflanzen, Schlamm","Algen, Insekten, Bodentiere","","Köcherfliegenlarve",[9,12]],
+["Süßwassertrommler","Kunstköder","Grund, 2–6 m","Sand, Kies, Schlamm","Insektenlarven, Krebse, Muscheln, auch Fisch","","Perfect Craw 3.5 002",[4]],
+["Svir Felchen","12–8","3–10 m","Sand, Kies","Plankton, Larven","Pose, teils Spinnen","Eintagsfliegenlarve",[11]],
+["Taimen","Kunstköder","Tiefe Gumpen, 2–5 m","Kies, Steine, Kolke","Fisch, kleine Säugetiere","","Squirrel 60",[15]],
+["Tiefenrotbarsch","Kunstköder","Tief, 200–700 m","Hänge","Kleinkrebse, Kleinfisch","","Natural Squid - 16 - 01",[5]],
+["Tugun","22–18","0,5–3 m","Sand, Kies","Plankton, Insekten","Pose, teils Spinnen","Fliege",[15]],
+["Tunguska Rotauge","16–12","1–3 m","Pflanzen, Sand","Larven, Pflanzen, Plankton","Pose, auch Spinnen und Grund","Köcherfliegenlarve",[15]],
+["Tyulka-Sardine","22–18","Mittelwasser, 1–5 m","Freiwasser","Plankton; Stipprute","","Caster",[14]],
+["Ugui","Kunstköder","0,5–2 m","Kies, Sand","Insekten, Algen, Kleinfisch","","King Stick 2.5-04",[7]],
+["Ukrainisches Bachneunauge","22–18","Grund, flach","Steingrund, Ufervegetation","Detritus (Larven)","","Seealgen",[14]],
+["Valaam-Buckelmaräne","16–12","Tief, 10–30 m","Sand, Steine","Bodentiere, Plankton","","Eintagsfliegenlarve",[11,12]],
+["Vuoksi-Renke","12–8","5–15 m","Sand, Kies","Plankton","","Eintagsfliegenlarve",[11,12]],
+["Walleye","16–12","2–8 m, nachts flacher","Kies, Fels, Kanten","Kleine Fische, Krebse, Würmer, Insekten","","Fischfetzen",[4]],
+["Warmouth","Kunstköder","1–3 m","Schlamm, viel Vegetation","Krebse, Kleinfisch, Insekten","","Perfect Craw 3.5 002",[4]],
+["Weißbarsch","16–12","Freiwasser, 2–6 m","Sand, Kies","Kleinfisch, Krebse, Insekten","","Tauwurm",[4]],
+["Weißer Amur","Karpfenhaken 10–8 / 8–4 / 4–1","Flach, 1–3 m","Stark verkrautet","Wasserpflanzen","","Frische Preiselbeere Pop-Up 26",[3]],
+["Weißer Crappie","Kunstköder","1–4 m","Unterwasservegetation","Kleinfisch, Insekten","","Rapid Swim Jig 1/2 oz 002",[4]],
+["Weißlachs","Köderfisch-Haken","Strömung, 2–6 m","Sand, Kies","Große Fische: nur Fisch","","Laube",[0]],
+["Wels","Köderfisch-Haken","Grund, tief 3–10 m","Schlamm","Lebende und tote Fische, Wirbellose","","Barsch",[0]],
+["Wildkarpfen","Karpfenhaken 10–8 / 8–4 / 4–1","1–4 m","Schlamm oder Sand, Pflanzen","Würmer, Schnecken, Muscheln, Kleinkrebse, Larven","","Heilbutt Pellets 25",[0]],
+["Wittling","Kunstköder","20–200 m","Schlamm, Kies-Sand oder Fels","Fisch, Krebse","","Colored Octopus - 15 - 07",[5]],
+["Wobla","16–12","Grund, 1–4 m","Sand, Schlamm","Kleinkrebse, Insekten, Larven","","Steinfliegenlarve",[0]],
+["Wolchow-Renke","Kunstköder","3–10 m","Sand, Kies","Muscheln, Kleinkrebse, Insekten, Laich, kleine Fische","","Nasty Worm 4.5-001",[11,12]],
+["Wrackbarsch","Kunstköder","Grund, 40–400 m","Fels, Wracks","Fisch, Krebse, Tintenfisch","","Hunter 1000-5",[5]],
+["Zährte","16–12","Grund, 2–5 m","Grundnah","Insektenlarven, Muscheln, Würmer, Schnecken, Pflanzliches","","Seealgen",[11,17]],
+["Zander","Köderfisch-Haken","Grund, 2–8 m","Harter Grund, Steine, Kanten","Kleine Fische (Rotauge, Güster, Barsch, Laube)","","Kaulbarsch",[11,8]],
+["Zeilkarpfen","Karpfenhaken 10–8 / 8–4 / 4–1","1–4 m","Schlamm oder Sand, Pflanzen","Bodentiere: Larven, Schnecken, Würmer","","Neutral 25",[2]],
+["Zobel","16–12","Grund, Strömung 2–5 m","Sand, Kies","Zuckmückenlarven, Muscheln, Insekten am Grund","","Köcherfliegenlarve",[0,12,16]],
+["Zope","16–12","2–6 m","Sand, Schlamm","Insektenlarven, Würmer, Kleinkrebse","","Seealgen",[12,17]],
+["Zwergmaräne","22–18","Mittelwasser, 3–15 m","Freiwasser","Zooplankton","","Eintagsfliege",[12]]
+];
+const FF_KARTEN=[
+["Moskito-See","Zufluss im Nordwesten","C3","1–2 m","Pflanzlich","Karausche, Schläfergrundel"],
+["Moskito-See","Westbucht","B5–C5","ca. 1 m","Pflanzlich","Karausche, Schläfergrundel"],
+["Moskito-See","Westarm, Mitte","C4–D5","2–4 m","Schlammig","Schlammpeitzger, Güster"],
+["Moskito-See","Nordufer","D4–E4","2–2,5 m","Pflanzlich, kleine Muschelbank E4","Karausche, Güster"],
+["Moskito-See","Mittelteil","E4–F4","2–4 m","Lehmig, Muschelbänke F4","Güster, Kaulbarsch"],
+["Moskito-See","Schlammloch Ost","G4–H5","bis 6 m","Schlammig","Schlammpeitzger, Güster (tief)"],
+["Moskito-See","Ostufer","H4–H5","ca. 3 m","Pflanzlich","Karausche, Aland"],
+["Moskito-See","Südarm","G7–H9","1–1,5 m","Schlammig","Schlammpeitzger, Karausche"],
+["Elk Lake","Krautstreifen Nordost","G3–H4","ca. 1,4 m","Pflanzlich","Alligatorhecht, Blauer Sonnenbarsch, Schwarzer und Weißer Crappie, Warmouth"],
+["Elk Lake","Becken Nordost","G4–H5","2,2–4,5 m","Lehmig","Rotohr-Sonnenbarsch, Schwarzbarsch, Forellenbarsch"],
+["Elk Lake","Tiefe Rinne Mitte","F5–G6","bis 4,5 m","Lehmig","Rotohr-Sonnenbarsch, Schwarzbarsch, Walleye"],
+["Elk Lake","Flachzone Mitte","E5–E7","0,7–2,2 m","Lehmig","Weißbarsch, Süßwassertrommler"],
+["Elk Lake","Westteil","B6–C6","2–3,9 m","Lehmig","Schwarzbarsch, Forellenbarsch"],
+["Elk Lake","Flache Westspitze","A7, C5","0,5–0,7 m","Lehmig","Blauer Sonnenbarsch"],
+["Windenbach","Am Steg (Süden)","B6–C7","ca. 1 m","Kiesig","Gründling, Hasel, Nase"],
+["Windenbach","Bei der Brücke","C5–C6","ca. 1,5 m","Kiesig, Kraut C6","Gründling, Hasel, Döbel"],
+["Windenbach","Kiesbänke Mitte","D4–E5","ca. 1,5 m","Kiesig","Gründling, Hasel, Zobel"],
+["Windenbach","Altarm im Bogen","D3–E4","ca. 2 m","Pflanzlich, Schlamm D4","Güster, Laube"],
+["Windenbach","Kiesbank Nord","E3–F3","ca. 1,5 m","Kiesig","Gründling, Hasel, Nase"],
+["Windenbach","Tiefe Stelle","E4–F5","bis 3,5 m","Lehmig, Muschelbank","Steinschill, Zobel (große), Don-Kaulbarsch"],
+["Windenbach","Kiesbank Nordost","F2–G2","flach","Kiesig","Hasel, Gründling"],
+["Windenbach","Ostbogen","G2–H5","flach","Lehmig, Schlamm H2","Döbel, Güster"],
+["Windenbach","Südostlauf","G6–G7","ca. 1,5 m","Lehmig, sonst Sand","Steinschill, Gründling"],
+["Alte Festung","Nordrinne West","B2–D2","?","Schlammig","Brachse, Aal"],
+["Alte Festung","Westbucht","A3–B3","?","Pflanzlich","Brachse (Übergang zu Schlamm), Flussbarsch"],
+["Alte Festung","Westarm","B3–C5","?","Schlammig","Brachse, Aal"],
+["Alte Festung","Innenufer West","C4–D5","?","Pflanzlich","Flussbarsch, Brachse"],
+["Alte Festung","Bei der Westbrücke","C6–D6","?","Pflanzlich und Schlamm","Brachse, Aal"],
+["Alte Festung","Nordkanal","E3–F3","?","Schlammig","Brachse, Aal"],
+["Alte Festung","Ostarm","G3–H5","?","Schlammig, Kraut G4","Brachse, Aal, Flussbarsch"],
+["Alte Festung","Südarm","D7–F8","?","Schlammig","Brachse, Aal"],
+["Alte Festung","Südbucht","F8–H9","?","Schlammig","Brachse, Aal"],
+["Fluss Belaja","Einlauf Nord","D1–E1","ca. 3 m","Kiesig","Döbel, Kleine Bodenrenke"],
+["Fluss Belaja","Sandbank West","F2–F7","1–2 m","Sand und Kies","Äsche, Döbel"],
+["Fluss Belaja","Schlammstreifen","E7–F5 (Westrand)","ca. 1–2 m","Schlammig","– (keiner der drei Fische mag Schlamm)"],
+["Fluss Belaja","Sandband Ost","G2–H3","ca. 3 m","Sand und Kies","Kleine Bodenrenke, Döbel"],
+["Fluss Belaja","Seitenarm hinter der Insel","G5–G7","ca. 1,5 m","Kiesig, Einzelsteine G4 und G7","Äsche, Döbel"],
+["Fluss Belaja","Steinkante Außenufer","H4–H6","bis 4,5 m","Steinig","Döbel (große), Kleine Bodenrenke"],
+["Fluss Belaja","Unterlauf","F8, C9","3–4 m","Kiesig","Kleine Bodenrenke"],
+["Kuori","Flachufer West","A5–B6","ca. 1,5 m","Pflanzlich, Sand B4–B5","Sumpfelritze, Regenbogenforelle"],
+["Kuori","Krautfeld Südwest","B6–C7","2–3 m","Pflanzlich","Sumpfelritze, Bachsaibling"],
+["Kuori","Schlammrinne West","C5–C7","9–13 m","Schlammig","Quappe"],
+["Kuori","Steinplatten","D5","ca. 4 m","Steinplatten","Seesaibling Kuorsky, Sewan-Forelle"],
+["Kuori","Sandbänke Nord","C4–E4","flach","Sandig","Kaulbarsch, Kuori Felchen"],
+["Kuori","Mitte Süd","E6–E7","3–4 m","Sandig, Kies E7","Kaulbarsch, Kuori Felchen, Bachsaibling"],
+["Kuori","Steinplatten und Schlamm Mitte","F5–F6","ca. 7 m","Steinplatten, Schlamm F6","Seeforelle, Quappe"],
+["Kuori","Nordostbucht","F4–G4, H4","2–2,5 m","Pflanzlich","Sumpfelritze, Regenbogenforelle"],
+["Kuori","Kiesfeld Nordost","G4–H5","2–10 m","Kiesig","Seesaibling, Seeforelle, Kuori Felchen"],
+["Kuori","Ostbecken","G6–G7","4,5–15 m","Kies H7, Steinfleck G7","Seesaibling, Seeforelle, Quappe"],
+["Kuori","Ostufer","H5–I6","ca. 2 m","Sandig, kleine Kiesflecken","Kaulbarsch, Bachsaibling"],
+["Bärensee","Nordarm, Rinnen","E2–H3","ca. 3,5 m","Schlammig, Muschelbänke E2–F3","Goldschleie, Schwarzer Amur"],
+["Bärensee","Nordarm, Ufer","H1–H3, F3–G3","ca. 1 m","Pflanzlich","Goldschleie, Weißer Amur"],
+["Bärensee","Engstelle","D3–E3","ca. 2,5 m","Schlammig","Goldschleie, Schwarzer Amur"],
+["Bärensee","Muschelband West","C3–C4","2–3 m","Muschelbank","Schwarzer Amur, Barbe"],
+["Bärensee","Westbecken","C4–D6","bis 4,5 m","Schlammig, Muschelbänke D5–D6","Schwarzer Amur, Goldschleie"],
+["Bärensee","Westufer","B5–C6","ca. 1 m","Pflanzlich","Weißer Amur, Goldschleie"],
+["Bärensee","Innenbogen","E4–E6","1–2 m","Pflanzlich","Weißer Amur"],
+["Bärensee","Flachbucht Ost","G6–G7","ca. 0,5 m","Pflanzlich","Weißer Amur"],
+["Bärensee","Südrinne","F7–F8","2–3,5 m","Schlammig, Muschelbänke E6–E7","Schwarzer Amur, Goldschleie"],
+["Bärensee","Südufer","D8–D9, F9","ca. 1 m","Pflanzlich","Weißer Amur, Goldschleie"],
+["Wolchow","Nordbucht","E1–E3","ca. 2 m","Schlammig D3–E3, Kies E3","Güster, Zope"],
+["Wolchow","Tiefe Nord","F1–F2","ca. 7,5 m","Schlammig","Zope, Güster"],
+["Wolchow","Sand-Kies-Streifen Nordost","F2–G3","2–8 m","Sand und Kies","Kaulbarsch, Zährte"],
+["Wolchow","Loch zwischen den Inseln","F3–F4","ca. 8 m","Schlammig","Zope, Ladoga Lachs"],
+["Wolchow","Westufer","B3–C5","ca. 1,5 m","Schlammig, Kies C4","Güster, Laube"],
+["Wolchow","West, Mitte","B5–C6","2,5–6,5 m","Sand und Kies","Kaulbarsch, Zährte"],
+["Wolchow","Westbecken","B7–D8","ca. 6,5 m","Schlamm B7–C8, Muschelbänke C7–D7, Sand-Kies und Kies D7–D8","Zährte, Ladoga Lachs, Zope"],
+["Wolchow","Brücke zur Lagerinsel","E5","ca. 2,5 m","Sand und Kies, Schlamm","Kaulbarsch, Güster"],
+["Wolchow","Ostseite am Steg","G4–H6","1,5–3 m","Muschelband, Kies H4–H5, Sand-Kies G5–G6","Ladoga Lachs, Kaulbarsch, Zährte"],
+["Wolchow","Südost","G7–H8","bis 8 m","Sand und Kies, Schlamm H8","Zährte, Ladoga Lachs"],
+["Wolchow","Südbogen um die Festung","E8–G8","1,5–3 m","Schlammig, Muschelbänke","Güster, Zope"],
+["Wolchow","Tiefe Süd","F9","ca. 10 m","Schlammig","Zope, Güster"],
+["Siwerskyj Donez","Oberlauf West","A1–B3","3 m, Kolk 7,3 m bei B3","Sand-und-Kies-Band A2–B3, Muschelfleck","Don-Kaulbarsch, Schwarzmeer-Kutum, Schwarzmeer-Beluga (Kolk)"],
+["Siwerskyj Donez","Kurve bei C2","C2–C3","ca. 4 m","Sand und Kies","Don-Kaulbarsch, Döbel, Sichling"],
+["Siwerskyj Donez","Am Dorf","D1–E2","3–6 m","Sand-und-Kies-Bänder, Kies E1, Muschelbank","Hasel, Nase, Schwarzmeerforelle"],
+["Siwerskyj Donez","Kurve Ost am Dorf","F2–F3","4–6 m","Kies F2 und F3","Hasel, Nase, Schwarzmeerforelle"],
+["Siwerskyj Donez","Mittellauf","F4","ca. 4 m","Lehmig","Rapfen, Sichling, Donauhering"],
+["Siwerskyj Donez","Kurve Nordost","G3–H4","ca. 4,5 m","Sand-und-Kies-Bänder, Muschelfleck G3","Schwarzmeer-Kutum, Don-Kaulbarsch, Döbel"],
+["Siwerskyj Donez","Kies Ost","H5","3–4 m","Kiesig","Hasel, Nase, Ukrainisches Bachneunauge"],
+["Siwerskyj Donez","Am Lager","H6","ca. 2,5 m","Sand und Kies","Döbel, Schwarzmeer-Seelaube, Tyulka-Sardine"],
+["Siwerskyj Donez","Unterlauf","H7–I7","ca. 6,5 m","Lehmig","Schwarzmeer-Beluga, Sichling"],
+["Siwerskyj Donez","Altarm","E5–H6","1–4 m","Schlammig","Rotfeder, Kürbiskernbarsch, Sibirische Plötze"],
+["Fluss Sura","Westarm","B2–B5","ca. 2 m","Lehmig","Rapfen, Marmorkarpfen"],
+["Fluss Sura","Westkurve","A6–B7","bis 4,5 m","Sand und Kies B7","Steinschill, Zander"],
+["Fluss Sura","Altarm am Lager","C6–D8","ca. 1,5 m","Pflanzlich am Rand, Schlamm D8","Rotfeder"],
+["Fluss Sura","Südkurve","C8–D9","3–7 m","Lehmig","Zander, Silberkarpfen, Marmorkarpfen"],
+["Fluss Sura","Am Dorf","E8–F8","ca. 1,5 m","Lehmig","Rapfen"],
+["Fluss Sura","Loch Südost","G8","ca. 7,5 m","Sand und Kies, Schlamm im Loch","Zander, Steinschill"],
+["Fluss Sura","Ostkurve","G6–G7","1,5–3,5 m","Lehmig","Silberkarpfen, Marmorkarpfen, Rapfen"],
+["Fluss Sura","Nordbogen","F3–H3","3–8 m","Muschelbank F3","Zander (Loch H3), Steinschill"],
+["Fluss Sura","Abfluss Ost","I5–I7","ca. 3 m","Lehmig","Silberkarpfen, Marmorkarpfen"],
+["Bernstein-See","Platz 1, Nordbucht","D2–E3","ca. 2 m","Pflanzlich, Schlamm D3 und E3","Brachse, Schuppenkarpfen"],
+["Bernstein-See","Platz 2, Nordufer","F2–G3","2–5 m","Schlamm F3, Sand und Kies F3–G3","Brachse, Zeilkarpfen"],
+["Bernstein-See","Westbecken","B4–C5","1–3 m","Kraut am Rand, Schlamm C5, Sand und Kies C4","Lederkarpfen, Brachse"],
+["Bernstein-See","Sandbank Mitte West","E4–E5","ca. 1 m","Sandig","Spiegelkarpfen, Schuppenkarpfen"],
+["Bernstein-See","Tiefe Mitte","F4–F5","ca. 5 m","Schlammig","Brachse, Spiegelkarpfen"],
+["Bernstein-See","Nordostbecken","G4–I5","2–4 m","Schlamm, Kraut H3–H4, Muschelbänke","Lederkarpfen, Zeilkarpfen"],
+["Bernstein-See","Platz 6, Südwestbucht","B6–C8","1,5–3 m","Schlammig, Kraut C6","Brachse, Lederkarpfen"],
+["Bernstein-See","Platz 5, Südufer","D8–E8","ca. 1 m","Pflanzlich","Schuppenkarpfen, Zeilkarpfen"],
+["Bernstein-See","Mitte Süd","E6–E7","ca. 4 m","Sand und Kies E6, Schlamm","Spiegelkarpfen, Brachse"],
+["Bernstein-See","Platz 4, Südmitte","F7–F8","bis 5 m","Sandig F8, Schlamm","Spiegelkarpfen, Brachse"],
+["Bernstein-See","Sandfeld Ost","G6–G7","2–5 m","Sandig, Sand und Kies, Kraut G6","Schuppenkarpfen, Spiegelkarpfen"],
+["Bernstein-See","Platz 3, Ostbecken","H6–I7","ca. 4,5 m","Schlamm, Sand und Kies H6 und H7","Lederkarpfen, Zeilkarpfen, Brachse"],
+["Ladogasee","Bucht am Dorf","D2–E3","ca. 1,5 m","Steinig","Rotauge, Sumpfelritze, Dreistachliger Stichling"],
+["Ladogasee","Westzulauf","A3–B4","ca. 1 m","Steinig","Rotauge, Giebel, Stichling"],
+["Ladogasee","Nordkanal","E4–G4","3,5–5 m","Steinig, Steinplatten D4","Flussbarsch, Ludoga-Saibling, Zobel"],
+["Ladogasee","Hauptrinne","D5–F5","bis 14 m","Steinig","Ludoga-Renke, Ripus-Maräne, Zwergmaräne, Stint"],
+["Ladogasee","Mittelkante","F5–F7","3,5–4,5 m","Steinig","Flussbarsch, Ludoga-Saibling, Wolchow-Renke"],
+["Ladogasee","Westbecken","B6–C6","ca. 6 m","Steinig, Schlamm C6","Zope, Vuoksi-Renke"],
+["Ladogasee","Südwestbucht","B7","ca. 3 m","Schlammig","Giebel, Zope, Rotauge"],
+["Ladogasee","Tiefe Ost","G7","ca. 11 m","Steinig","Ludoga-Renke, Valaam-Buckelmaräne, Ripus-Maräne"],
+["Ladogasee","Ostufer der Lagerinsel","I5","ca. 2 m","Steinig","Zobel, Flussbarsch"],
+["Ladogasee","Offener See","I8","9–18 m","Steinig","Valaam-Buckelmaräne, Ludoga-Renke"]
+];
+
+  const NACHTAKTIV = ['Aal', 'Quappe', 'Wels', 'Flachkopfwels', 'Amurwels', 'Getüpfelter Gabelwels', 'Gemeiner Kalmar', 'Sichling'];
+
+  function ansichtFinder() {
+    const arten = FF_FISCHE.map((f) => `<option>${esc(f[0])}</option>`).join('');
+    return `<div class="karte"><h2>🔎 Fisch-Finder</h2>
+      <div class="unter">Fischart und Bedingungen wählen – darunter steht, wo, wie tief, mit welchem Haken und welchem Köder es sich lohnt.</div>
+      <div class="ff-form">
+        <div><label for="ff-fisch">Fischart</label><select id="ff-fisch"><option value="">– bitte wählen –</option>${arten}</select></div>
+        <div><label for="ff-wasser">Wassertemperatur</label><select id="ff-wasser"><option value="kalt">❄️ kalt</option><option value="normal" selected>🌡️ normal</option><option value="warm">🔥 warm</option></select></div>
+        <div><label for="ff-wetter">Wetter</label><select id="ff-wetter"><option value="sonnig">☀️ sonnig</option><option value="wolkig" selected>☁️ wolkig</option><option value="regen">🌧️ Regen</option><option value="gewitter">⛈️ Gewitter</option></select></div>
+        <div><label for="ff-luft">Lufttemperatur (°C)</label><input id="ff-luft" type="number" step="1" min="-30" max="45" placeholder="z. B. 18"></div>
+      </div></div>
+      <div id="ff-ergebnis"></div>`;
+  }
+
+  // "Grund, 2–6 m" -> [2, 6]; "ab 70 m" -> [70, null]; nichts gefunden -> null
+  function tiefenBereich(text) {
+    const t = text.replace(/\(.*?\)/g, '');
+    const m = t.match(/(\d+(?:,\d+)?)\s*–\s*(\d+(?:,\d+)?)\s*m/);
+    if (m) return [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))];
+    const ab = t.match(/ab\s*(\d+(?:,\d+)?)\s*m/);
+    if (ab) return [parseFloat(ab[1].replace(',', '.')), null];
+    return null;
+  }
+  const zahlTxt = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+
+  function lageBerechnen(wasser, wetter, luft) {
+    let punkte = 0, richtung = 0; const gruende = [];
+    if (wasser === 'warm') {
+      if (wetter === 'sonnig') { punkte -= 1; richtung += 1; gruende.push('Sonne auf warmem Wasser: die Fische weichen in kühlere, tiefere Schichten aus'); }
+      if (wetter === 'wolkig') { punkte += 1; richtung -= 1; gruende.push('Wolken bei warmem Wasser: die Fische trauen sich flacher'); }
+      if (wetter === 'regen') { punkte += 1; richtung -= 1; gruende.push('Regen kühlt und bringt Sauerstoff: gute Beißzeit, eher flacher'); }
+      if (luft !== null && luft >= 26) { punkte -= 1; richtung += 1; gruende.push('Große Hitze: tagsüber tief, morgens und abends flacher'); }
+    } else if (wasser === 'kalt') {
+      if (wetter === 'sonnig') { punkte += 1; richtung -= 1; gruende.push('Sonne auf kaltem Wasser wärmt die flachen Bereiche: dort wird es lebendig'); }
+      if (wetter === 'regen') { punkte -= 1; richtung += 1; gruende.push('Kalter Regen kühlt weiter ab: die Fische stehen tiefer und träger'); }
+      if (luft !== null && luft <= 2) { punkte -= 1; richtung += 1; gruende.push('Frost: die Fische stehen tief, wo das Wasser am wärmsten bleibt'); }
+      if (luft !== null && luft >= 15) { punkte += 1; richtung -= 1; gruende.push('Warme Luft heizt das flache Wasser auf'); }
+    } else {
+      if (wetter === 'wolkig') { punkte += 1; gruende.push('Bewölkt bei normaler Temperatur: gute Bedingungen'); }
+      if (wetter === 'sonnig' && luft !== null && luft >= 24) { richtung += 1; gruende.push('Warm und sonnig: mittags eher etwas tiefer'); }
+      if (wetter === 'regen') gruende.push('Regen bei normaler Temperatur: meist unverändert gut');
+    }
+    if (wetter === 'gewitter') { punkte -= 1; gruende.push('Gewitter: kurz davor beißen viele Fische gut, während und danach oft kaum'); }
+    const sterne = Math.max(1, Math.min(5, 3 + punkte));
+    return { sterne, richtung: Math.max(-1, Math.min(1, richtung)), gruende };
+  }
+
+  function tiefeText(fisch, richtung) {
+    const b = tiefenBereich(fisch[2]);
+    const basis = esc(fisch[2]);
+    if (!b || richtung === 0) return `${basis}${richtung === 0 ? '<br><span class="ff-hinweis">Den ganzen Bereich absuchen.</span>' : ''}`;
+    const [a, z] = b;
+    if (z === null) return `${basis}<br><span class="ff-hinweis">${richtung > 0 ? 'eher tiefer als üblich' : 'eher am oberen Rand des Bereichs'}</span>`;
+    const mitte = a + (z - a) / 2;
+    const teil = richtung > 0 ? `${zahlTxt(mitte)}–${zahlTxt(z)} m` : `${zahlTxt(a)}–${zahlTxt(mitte)} m`;
+    return `<b>${teil}</b> <span class="ff-hinweis">(${richtung > 0 ? 'tieferer' : 'flacherer'} Teil von: ${basis})</span>`;
+  }
+
+  function koederText(fisch, wasser, wetter) {
+    const [art, haken, , , nahrung, methode, rekord] = fisch;
+    const n = nahrung.toLowerCase();
+    let richtung;
+    if (/kunstköder/i.test(haken)) richtung = /tintenfisch|fisch/.test(n) && /grund|tief|ab \d/i.test(fisch[2]) && !/^\d/.test(fisch[2]) ? 'Kunstköder: Jig, Pilker, schwere Gummis – oder Fischfetzen am Grund' : 'Kunstköder: Wobbler, Blinker, Spinner, Jig';
+    else if (/köderfisch/i.test(haken)) richtung = 'Raubfischköder: Köderfisch (lebend oder tot), Fischfetzen, Frosch';
+    else if (/karpfen/i.test(haken)) richtung = /pflanz|algen/.test(n) ? 'Karpfenköder: Boilies, Pellets, Mais, Teig – pflanzlich bevorzugt' : 'Karpfenköder: Boilies, Pellets, Muschel- und Krebsaromen';
+    else if (/plankton/.test(n) && !/larve|wurm/.test(n)) richtung = 'Feine Köder: Brei, Teig, Maden, Caster – kleiner Haken';
+    else if (/pflanz|algen/.test(n)) richtung = 'Pflanzliches und Kleintiere: Teig, Brot, Mais, Algen, Larven';
+    else if (/fisch/.test(n) && /krebs|wurm|larve/.test(n)) richtung = 'Würmer, Larven, Krebse – größere Exemplare auch Fischfetzen';
+    else richtung = 'Würmer, Maden, Larven und Insekten';
+
+    const tipps = [];
+    if (/kunstköder|köderfisch/i.test(haken)) {
+      if (wetter === 'sonnig') tipps.push('Sonne: natürliche, gedeckte Farben');
+      if (wetter === 'wolkig' || wetter === 'regen') tipps.push('trübes Licht: auffällige, helle oder grelle Farben');
+      if (wasser === 'kalt') tipps.push('kaltes Wasser: langsam führen, Pausen machen');
+      if (wasser === 'warm' && wetter !== 'sonnig') tipps.push('warm und bedeckt: zügig führen, auch oberflächennah');
+    } else {
+      if (wasser === 'kalt') tipps.push('kaltes Wasser: kleinere Köder, wenig füttern');
+      if (wasser === 'warm') tipps.push('warmes Wasser: aktiv füttern, Lockstoffe lohnen sich');
+      if (wetter === 'regen') tipps.push('Regen: Würmer und tierische Köder laufen gut');
+    }
+    return `<b>${esc(richtung)}</b><br>Frisst: ${esc(nahrung)}`
+      + `${methode ? `<br>Forum: ${esc(methode)}` : ''}`
+      + `<br>Rekord gefangen mit: <i>${esc(rekord)}</i>`
+      + `${tipps.length ? `<br><span class="ff-hinweis">${esc(tipps.join(' · '))}</span>` : ''}`;
+  }
+
+  // Passt die Zone zur Art? Erst nach Namen ("Passt zu"), sonst nach Untergrund.
+  function zonePasstName(zeile, art) {
+    const teile = zeile[5].split(/,|;/).map((s) => s.trim().toLowerCase());
+    const woerter = art.toLowerCase().replace(/[()]/g, '').split(/\s+/).filter((w) => w.length > 2);
+    return teile.some((t) => t.includes(art.toLowerCase()) || woerter.every((w) => t.includes(w)));
+  }
+  const BODEN = [['schlamm', /schlamm|schlick|verschlammt/], ['sand', /sand/], ['kies', /kies/], ['stein', /stein|fels/], ['pflanz', /pflanz|kraut|bewachsen|vegetation|verkrautet|gras/], ['lehm', /lehm/], ['muschel', /muschel/]];
+  function zonePasstBoden(zeile, fisch) {
+    const f = fisch[3].toLowerCase(), z = zeile[4].toLowerCase();
+    return BODEN.some(([, re]) => re.test(f) && re.test(z));
+  }
+
+  function finderRechnen() {
+    const ziel = el('ff-ergebnis'); if (!ziel) return;
+    const fisch = FF_FISCHE.find((f) => f[0] === el('ff-fisch').value);
+    if (!fisch) { ziel.innerHTML = '<div class="meldung" style="margin-top:18px">Wähle oben eine Fischart.</div>'; return; }
+    const wasser = el('ff-wasser').value, wetter = el('ff-wetter').value;
+    const luftRoh = el('ff-luft').value.trim();
+    const luft = luftRoh === '' ? null : Number(luftRoh);
+    const lage = lageBerechnen(wasser, wetter, luft);
+    const art = fisch[0];
+
+    let zeit = 'Morgens und abends meist am besten, bei Wolken auch tagsüber.';
+    if (NACHTAKTIV.includes(art) || /nachts/i.test(fisch[4] + fisch[5])) zeit = 'Vor allem nachts und in der Dämmerung.';
+    else if (wasser === 'kalt') zeit = 'Mittags und am Nachmittag, wenn das Wasser am wärmsten ist.';
+    else if (wasser === 'warm' && wetter === 'sonnig') zeit = 'Früh morgens und spät abends – mittags ist wenig los.';
+    if (wetter === 'gewitter') zeit += ' Die Zeit kurz vor dem Gewitter nutzen.';
+
+    let bild = '';
+    try { bild = fischSvg(art, false, {}); } catch (e) { bild = ''; }
+
+    const gewaesser = fisch[7].map((i) => FF_GW[i]);
+    const bloecke = gewaesser.map((gw) => {
+      const zonen = FF_KARTEN.filter((k) => k[0] === gw);
+      let zeilen = '', notiz = '';
+      if (!zonen.length) notiz = '<div class="ff-hinweis">Für dieses Gewässer gibt es noch keine Karte im Leitfaden. Richte dich nach Tiefe und Untergrund oben.</div>';
+      else {
+        let treffer = zonen.filter((z) => zonePasstName(z, art));
+        if (!treffer.length) {
+          treffer = zonen.filter((z) => zonePasstBoden(z, fisch));
+          notiz = treffer.length ? '<div class="ff-hinweis">Die Art steht in keiner Zone ausdrücklich – das hier sind Zonen mit passendem Untergrund.</div>'
+            : '<div class="ff-hinweis">Keine Zone passt eindeutig. Richte dich nach Tiefe und Untergrund oben.</div>';
+        }
+        if (treffer.length) {
+          zeilen = `<table class="ff-zonen"><tr><th>Zone</th><th>Planquadrat</th><th>Tiefe</th><th>Untergrund</th></tr>${treffer.map((z) => `<tr><td>${esc(z[1])}</td><td>${esc(z[2])}</td><td>${esc(z[3] === '?' ? '–' : z[3])}</td><td>${esc(z[4])}</td></tr>`).join('')}</table>`;
+        }
+      }
+      return `<div class="karte ff-gw"><h3>🌊 ${esc(gw)}</h3>${notiz}${zeilen}</div>`;
+    }).join('');
+
+    ziel.innerHTML = `<div class="ff-kopf">${bild}<div><h2>${esc(art)}</h2>
+        <div class="ff-sterne" title="Beißlaune (Richtwert)">${'★'.repeat(lage.sterne)}${'☆'.repeat(5 - lage.sterne)} <span class="ff-hinweis">Beißlaune</span></div></div></div>
+      <div class="ff-lage">
+        <div><b>Tiefe</b>${tiefeText(fisch, lage.richtung)}</div>
+        <div><b>Haken</b>${esc(fisch[1])}<br><span class="ff-hinweis">${/kunstköder/i.test(fisch[1]) ? 'Haken nach Köder: Drilling oder Einzelhaken passend zur Ködergröße' : /köderfisch/i.test(fisch[1]) ? 'Einzel- oder Doppelhaken passend zur Größe des Köderfischs' : /long shank/i.test(fisch[1]) ? 'langschenkliger Haken für Würmer' : 'kleinere Zahl = größerer Haken'}</span></div>
+        <div><b>Köder</b>${koederText(fisch, wasser, wetter)}</div>
+        <div><b>Untergrund</b>${esc(fisch[3])}</div>
+        <div><b>Beste Zeit</b>${esc(zeit)}</div>
+        <div><b>Warum so?</b>${lage.gruende.length ? esc(lage.gruende.join('. ')) + '.' : 'Neutrale Bedingungen – keine besondere Verschiebung.'}</div>
+      </div>
+      <h2 style="margin:6px 0 4px">Wo am Gewässer?</h2>
+      <div class="unter">Planquadrate laut den Karten im Leitfaden – Startpunkte, keine Garantie.</div>
+      ${bloecke}
+      <p class="ff-hinweis">Wetter und Temperatur sind Faustregeln aus dem RF4-Handbuch und allgemeinem Angelwissen. Die genaue Formel des Spiels ist nicht bekannt.</p>`;
+  }
+
+  el('inhalt').addEventListener('input', (e) => { if (e.target.id && e.target.id.startsWith('ff-')) finderRechnen(); });
+  el('inhalt').addEventListener('change', (e) => { if (e.target.id && e.target.id.startsWith('ff-')) finderRechnen(); });
+
   // ================== Navigation ==================
   function gehe(params) {
     const neu = new URLSearchParams(params);
@@ -944,6 +1465,7 @@
     try { await laden(); zeichnen(); }
     catch (e) {
       el('untertitel').textContent = 'keine Daten';
+      if (q.get('ansicht') === 'finder') { zeichnen(); return; }
       el('inhalt').innerHTML = '<div class="meldung">Noch keine Daten da. Der Bot lädt sie hoch, sobald er läuft – schau in ein paar Minuten nochmal vorbei.</div>';
     }
   }
