@@ -76,6 +76,23 @@
   .werte { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
   .wert-chip { background: var(--panel2); border-radius: 10px; padding: 6px 12px; font-size: 14px; }
   .wert-chip b { color: var(--akzent); }
+  /* Titel-Medaillen (Meister / Großmeister eines Gewässers) */
+  .medaillen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .medaille { position: relative; width: 30px; height: 38px; cursor: help; outline: none; }
+  .medaille svg { width: 100%; height: 100%; display: block; }
+  .medaille.gross svg { filter: drop-shadow(0 0 4px rgba(245, 197, 66, 0.75)); }
+  .medaille .tip {
+    position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px);
+    background: #0b1220; border: 1px solid var(--linie); border-radius: 10px; padding: 7px 11px;
+    white-space: nowrap; font-size: 13px; line-height: 1.35; text-align: center; z-index: 20;
+    opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .medaille .tip b { display: block; font-size: 14px; }
+  .medaille .tip span { color: var(--leise); }
+  .medaille.gross .tip { border-color: var(--gold); }
+  .medaille.gross .tip b { color: var(--gold); }
+  .medaille:hover .tip, .medaille:focus .tip { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .titel-tabelle td:first-child { white-space: nowrap; }
   .zurueck { display: inline-block; margin-bottom: 14px; color: var(--leise); text-decoration: none; font-size: 14px; }
   .zurueck:hover { color: var(--text); }
 
@@ -772,6 +789,24 @@
       + '</div>';
   }
 
+  // Kleine Medaille für einen Titel. Großmeister bekommen einen goldenen Rand.
+  function medailleSvg(gross) {
+    const rand = gross ? '#f5c242' : '#c9d3de';
+    return `<svg viewBox="0 0 30 38" aria-hidden="true">
+      <path d="M7 0 H14 L17 13 H10 Z" fill="#3f8fff"/><path d="M23 0 H16 L13 13 H20 Z" fill="#ff4d6a"/>
+      <circle cx="15" cy="24" r="11.5" fill="#1f4d7a" stroke="${rand}" stroke-width="${gross ? 3.5 : 2.5}"/>
+      ${gross ? '<circle cx="15" cy="24" r="8.3" fill="none" stroke="#f5c242" stroke-width="1" opacity="0.7"/>' : ''}
+      <path d="M8.5 24 Q14 18.5 19.5 24 Q14 29.5 8.5 24 Z M19 24 L23 21 V27 Z" fill="#fff"/>
+      <circle cx="11.5" cy="23.2" r="0.9" fill="#1f4d7a"/>
+    </svg>`;
+  }
+  function medaillenHtml(titel) {
+    if (!titel || !titel.length) return '';
+    return '<div class="medaillen">' + titel.map((t) =>
+      `<span class="medaille${t.gross ? ' gross' : ''}" tabindex="0" aria-label="${esc(t.titel)}">${medailleSvg(t.gross)}<span class="tip"><b>${t.gross ? '👑 ' : '🎖️ '}${esc(t.titel)}</b><span>Bonus: ${esc(t.bonus)}</span></span></span>`
+    ).join('') + '</div>';
+  }
+
   function ansichtSpieler(login) {
     const s = D.spieler[login];
     if (!s) return `<a class="zurueck" href="?ansicht=spieler">← alle Spieler</a><div class="meldung">„${esc(login)}“ hat noch keinen Fisch gefangen.<br>Im Twitch-Chat mit <b>!angeln</b> loslegen – danach erscheint hier die eigene Seite.</div>`;
@@ -798,7 +833,7 @@
     }).join('');
 
     return `<a class="zurueck" href="?ansicht=spieler">← alle Spieler</a>
-      <div class="profil">${ava(login)}<div style="flex:1;min-width:220px"><h2>${esc(s.name)}</h2>
+      <div class="profil">${ava(login)}<div style="flex:1;min-width:220px"><h2>${esc(s.name)}</h2>${medaillenHtml(s.titel)}
         <div class="werte"><span class="wert-chip">Level <b>${s.level}</b></span><span class="wert-chip">🐟 <b>${zahl(s.fische)}</b> Fische</span>
         <span class="wert-chip">💰 <b>${zahl(s.silber)}</b> Silber</span><span class="wert-chip">🏆 <b>${trophaeen}</b> Trophäen</span><span class="wert-chip">📍 ${esc(s.ort)}</span></div>
         <div class="balken" title="${gefangen.size} von ${alleArten.size} Fischarten"><i style="width:${anteil}%"></i></div>
@@ -894,6 +929,13 @@
           <div><b style="color:var(--sehrselten)">💎 Sehr selten</b>Die Glücksfänge. Bringen richtig viele XP – und sind oft die schwersten Fische eines Gewässers.</div>
           <div><b style="color:var(--gold)">🏆 Trophäe</b>Ein besonders großes Exemplar seiner Art. Gibt doppelte XP und ist auf dieser Seite gold umrandet.</div>
         </div>
+      </div>
+
+      <div class="karte"><h2>🎖️ Titel und Medaillen</h2>
+        <div class="unter">Hast du an einem Gewässer <b>jede Fischart als Trophäe</b> gefangen, wirst du <b>Meister</b> dieses Gewässers. Ist jede Art sogar eine <b>seltene Trophäe</b>, wirst du <b>Großmeister</b>. Dann verdoppelt sich der Bonus, und deine Medaille bekommt einen goldenen Rand. Deine Medaillen stehen auf deiner Spieler-Seite: Halt die Maus drauf, dann siehst du den Titel. Mehrere Titel zählen zusammen.</div>
+        <table class="befehle titel-tabelle">
+          ${D.gewaesser.filter((g) => g.meister).map((g) => `<tr><td>${esc(g.name)}</td><td>🎖️ <b>${esc(g.meister)}</b>: ${esc(g.meisterBonus)}<span class="beispiel">👑 ${esc(g.grossmeister)}: ${esc(g.grossmeisterBonus)}</span></td></tr>`).join('')}
+        </table>
       </div>
 
       <div class="karte"><h2>🧰 Die Schatztruhe</h2>
