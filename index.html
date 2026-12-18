@@ -7,7 +7,7 @@
 <style>
   :root {
     --hg: #0b1220; --panel: #131c2e; --panel2: #1a2540; --linie: rgba(255, 255, 255, 0.09);
-    --text: #eef2f8; --leise: #9fb0c6; --akzent: #ffcc33; --gold: #f5c542;
+    --text: #eef2f8; --leise: #9fb0c6; --akzent: #ffcc33; --gold: #f5c542; --lila: #b06bff;
     --selten: #7cc8ff; --sehrselten: #c79bff; --mittel: #8fd18f;
   }
   * { box-sizing: border-box; }
@@ -118,6 +118,14 @@
   }
   .fisch .marke { position: absolute; top: 8px; left: 8px; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: 0.03em; }
   .fisch.trophaee .pokal { position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 800; color: #1a1300; background: var(--gold); padding: 2px 7px; border-radius: 999px; }
+  /* Seltene Trophäe: alles, was sonst gold ist, ist lila */
+  .zeile.trophaee.lila { border-color: var(--lila); background: rgba(176, 107, 255, 0.12); box-shadow: 0 0 14px rgba(176, 107, 255, 0.28); }
+  .fisch.trophaee.lila {
+    border-color: var(--lila);
+    background: linear-gradient(180deg, rgba(176, 107, 255, 0.22), var(--panel) 60%);
+    box-shadow: 0 0 0 1px rgba(176, 107, 255, 0.6) inset, 0 0 24px rgba(176, 107, 255, 0.4);
+  }
+  .fisch.trophaee.lila .pokal { top: -11px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; color: #fff; background: #8a3ffc; }
   .marke.mittel { background: rgba(143, 209, 143, 0.16); color: var(--mittel); }
   .marke.selten { background: rgba(124, 200, 255, 0.16); color: var(--selten); }
   .marke.sehrselten { background: rgba(199, 155, 255, 0.18); color: var(--sehrselten); }
@@ -225,9 +233,9 @@
       for (const [ort, arten] of Object.entries(s.rekorde || {})) {
         let bester = null;
         for (const [art, r] of Object.entries(arten)) {
-          if (!bester || r.kg > bester.kg) bester = { login, art, kg: r.kg, trophaee: r.trophaee };
+          if (!bester || r.kg > bester.kg) bester = { login, art, kg: r.kg, trophaee: r.trophaee, seltenTrophaee: r.seltenTrophaee };
           const ar = ((ARTREKORD[ort] = ARTREKORD[ort] || {})[art]);
-          if (!ar || r.kg > ar.kg) ARTREKORD[ort][art] = { login, kg: r.kg, trophaee: r.trophaee };
+          if (!ar || r.kg > ar.kg) ARTREKORD[ort][art] = { login, kg: r.kg, trophaee: r.trophaee, seltenTrophaee: r.seltenTrophaee };
         }
         if (bester) (BESTE[ort] = BESTE[ort] || []).push(bester);
       }
@@ -722,11 +730,15 @@
     document.title = `${q.get('spieler') && D.spieler[q.get('spieler').toLowerCase()] ? D.spieler[q.get('spieler').toLowerCase()].name + ' – ' : ''}${titel} · Angel-Rekorde`;
   }
 
-  function zeileHtml(platz, login, rechts, unter = '', bildArt = '', trophaee = false) {
+  // Trophäe = gold, seltene Trophäe = lila. r = Rekord mit trophaee / seltenTrophaee.
+  const trophaeeKlasse = (r) => (r && r.trophaee ? (r.seltenTrophaee ? ' trophaee lila' : ' trophaee') : '');
+  const trophaeeMarke = (r) => (r && r.trophaee ? `<span class="pokal">${r.seltenTrophaee ? '💜 SELTENE TROPHÄE' : '🏆 TROPHÄE'}</span>` : '');
+
+  function zeileHtml(platz, login, rechts, unter = '', bildArt = '', rekord = null) {
     const p = ['🥇', '🥈', '🥉'][platz] || `${platz + 1}.`;
     const tag = login && D.spieler[login] ? 'a' : 'div';
     const href = tag === 'a' ? ` href="${spielerLink(login)}"` : '';
-    return `<${tag} class="zeile${trophaee ? ' trophaee' : ''}"${href}><span class="platz">${p}</span>${login ? ava(login) : ''}`
+    return `<${tag} class="zeile${trophaeeKlasse(rekord)}"${href}><span class="platz">${p}</span>${login ? ava(login) : ''}`
       + `${bildArt ? `<span class="fischklein">${fischSvg(bildArt, false, { klein: true })}</span>` : ''}`
       + `<span class="wer">${esc(login ? name(login) : '')}${unter ? `<small>${unter}</small>` : ''}</span><span class="wert">${rechts}</span></${tag}>`;
   }
@@ -745,9 +757,10 @@
 
   function trophaeeVon(login, ort, art, kg) {
     const r = D.spieler[login] && D.spieler[login].rekorde && D.spieler[login].rekorde[ort] && D.spieler[login].rekorde[ort][art];
-    if (r && Math.abs(r.kg - kg) < 0.0005) return r.trophaee;
+    if (r && Math.abs(r.kg - kg) < 0.0005) return r;
     const g = D.gewaesser.find((x) => x.name === ort), f = g && g.fische.find((x) => x.art === art);
-    return !!f && (kg - f.min) / (f.max - f.min) >= 0.8495;
+    // Nur seltene Trophäen sind schwerer als das normale Höchstgewicht.
+    return f ? { trophaee: (kg - f.min) / (f.max - f.min) >= 0.8495, seltenTrophaee: kg > f.max + 0.0005 } : null;
   }
 
   function ansichtWoche() {
@@ -761,12 +774,12 @@
     const wahl = D.gewaesser.map((x) => `<button class="chip-knopf${x.name === ort ? ' aktiv' : ''}" data-ort="${esc(x.name)}">${esc(x.name)}<small>ab Lvl ${x.level}</small></button>`).join('');
     const beste = (BESTE[ort] || []).slice(0, 10);
     const liste = beste.length
-      ? beste.map((e, i) => zeileHtml(i, e.login, gewicht(e.kg), esc(e.art), e.art, e.trophaee)).join('')
+      ? beste.map((e, i) => zeileHtml(i, e.login, gewicht(e.kg), esc(e.art), e.art, e)).join('')
       : '<div class="leer">Hier hat noch niemand gefangen.</div>';
     const arten = g.fische.map((f) => {
       const r = (ARTREKORD[ort] || {})[f.art];
-      return `<div class="fisch${r ? '' : ' fehlt'}${r && r.trophaee ? ' trophaee' : ''}">
-        ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${r && r.trophaee ? '<span class="pokal">🏆 TROPHÄE</span>' : ''}
+      return `<div class="fisch${r ? '' : ' fehlt'}${trophaeeKlasse(r)}">
+        ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${trophaeeMarke(r)}
         ${fischSvg(f.art, !r, { springt: !!(r && r.trophaee) })}<div class="art">${esc(f.art)}</div>
         <div class="kg">${r ? gewicht(r.kg) : 'noch nicht gefangen'}</div>
         <div class="info">${r ? `von <a href="${spielerLink(r.login)}">${esc(name(r.login))}</a>` : `bis ${gewicht(f.max)}`}</div></div>`;
@@ -774,7 +787,7 @@
     return `<div class="gewaesser-wahl">${wahl}</div>
       <div class="raster2" style="grid-template-columns:minmax(300px,1fr) minmax(300px,1.4fr)">
         <div class="karte"><h2>🌊 ${esc(ort)}</h2><div class="unter">Top 10 – schwerster Fisch pro Spieler</div>${liste}</div>
-        <div class="karte"><h2>📖 Rekord je Fischart</h2><div class="unter">Wer hat den schwersten? Trophäen sind gold umrandet.</div><div class="fischraster">${arten}</div></div>
+        <div class="karte"><h2>📖 Rekord je Fischart</h2><div class="unter">Wer hat den schwersten? Trophäen sind gold umrandet, seltene Trophäen lila.</div><div class="fischraster">${arten}</div></div>
       </div>`;
   }
 
@@ -813,6 +826,7 @@
     const alleArten = new Set(D.gewaesser.flatMap((g) => g.fische.map((f) => f.art)));
     const gefangen = new Set(Object.values(s.rekorde || {}).flatMap((a) => Object.keys(a)));
     const trophaeen = Object.values(s.rekorde || {}).reduce((n, a) => n + Object.values(a).filter((r) => r.trophaee).length, 0);
+    const seltene = Object.values(s.rekorde || {}).reduce((n, a) => n + Object.values(a).filter((r) => r.seltenTrophaee).length, 0);
     const anteil = Math.round((gefangen.size / alleArten.size) * 100);
 
     const bloecke = D.gewaesser.map((g) => {
@@ -823,8 +837,8 @@
       }
       const kacheln = g.fische.map((f) => {
         const r = rek[f.art];
-        return `<div class="fisch${r ? '' : ' fehlt'}${r && r.trophaee ? ' trophaee' : ''}">
-          ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${r && r.trophaee ? '<span class="pokal">🏆 TROPHÄE</span>' : ''}
+        return `<div class="fisch${r ? '' : ' fehlt'}${trophaeeKlasse(r)}">
+          ${seltenName[f.seltenheit] ? `<span class="marke ${f.seltenheit}">${seltenName[f.seltenheit]}</span>` : ''}${trophaeeMarke(r)}
           ${fischSvg(f.art, !r, { springt: !!(r && r.trophaee) })}<div class="art">${esc(f.art)}</div>
           <div class="kg">${r ? gewicht(r.kg) : 'noch nicht gefangen'}</div>
           <div class="info">${r ? `${zahl(r.anzahl)}× gefangen${r.datum ? ' · ' + datum(r.datum) : ''}` : `bis ${gewicht(f.max)}`}</div></div>`;
@@ -835,7 +849,7 @@
     return `<a class="zurueck" href="?ansicht=spieler">← alle Spieler</a>
       <div class="profil">${ava(login)}<div style="flex:1;min-width:220px"><h2>${esc(s.name)}</h2>${medaillenHtml(s.titel)}
         <div class="werte"><span class="wert-chip">Level <b>${s.level}</b></span><span class="wert-chip">🐟 <b>${zahl(s.fische)}</b> Fische</span>
-        <span class="wert-chip">💰 <b>${zahl(s.silber)}</b> Silber</span><span class="wert-chip">🏆 <b>${trophaeen}</b> Trophäen</span><span class="wert-chip">📍 ${esc(s.ort)}</span></div>
+        <span class="wert-chip">💰 <b>${zahl(s.silber)}</b> Silber</span><span class="wert-chip">🏆 <b>${trophaeen}</b> Trophäen</span>${seltene ? `<span class="wert-chip">💜 davon <b style="color:var(--lila)">${seltene}</b> selten</span>` : ''}<span class="wert-chip">📍 ${esc(s.ort)}</span></div>
         <div class="balken" title="${gefangen.size} von ${alleArten.size} Fischarten"><i style="width:${anteil}%"></i></div>
         <div class="unter" style="margin:6px 0 0">${gefangen.size} von ${alleArten.size} Fischarten gefangen</div></div></div>
       ${bloecke}`;
@@ -928,6 +942,7 @@
           <div><b style="color:var(--selten)">✨ Selten</b>Beißen nur ab und zu und bringen deutlich mehr XP.</div>
           <div><b style="color:var(--sehrselten)">💎 Sehr selten</b>Die Glücksfänge. Bringen richtig viele XP – und sind oft die schwersten Fische eines Gewässers.</div>
           <div><b style="color:var(--gold)">🏆 Trophäe</b>Ein besonders großes Exemplar seiner Art. Gibt doppelte XP und ist auf dieser Seite gold umrandet.</div>
+          <div><b style="color:var(--lila)">💜 Seltene Trophäe</b>Noch schwerer als das normale Höchstgewicht. Gibt dreifache XP und ist auf dieser Seite lila umrandet.</div>
         </div>
       </div>
 
